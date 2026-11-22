@@ -108,7 +108,7 @@ export function getTravelGalleryContent({ content }: Pick<TravelSectionProps, 'c
             {
               component: 'styles',
               _uid: `style-${item.url_new}`,
-              height: '120px',
+              height: '200px',
               border_radius: '10px',
               'object-fit': 'cover'
             }
