@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.5 — 2026-11-22
+
+- Increase travel detail gallery image height from 120px to 200px in Astro and React.
+- Load HubSpot’s native chat independently of optional tracking, including after cookie rejection; keep its account loader behind Marketing consent and request chat-cookie consent within the widget.
+- Remove the custom chat button and let HubSpot manage minimizing, reopening, and page navigation.
+
 ## 2.1.4 — 2026-11-20
 
 - Add Tripfinder multi-select filters with OR matching within each taxonomy and client-side dependent options with result counts.

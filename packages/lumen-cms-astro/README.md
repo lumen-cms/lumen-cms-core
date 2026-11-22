@@ -356,10 +356,14 @@ This is a positional rule, not viewport/LCP detection. Portrait alternatives use
 YouTube iframe/player components require activation before loading the player.
 Tawk/Facebook chat blocks also require a click (including blocks with the legacy
 `disable_lazy` setting); scrolling does not load them. HubSpot account loaders
-configured as external CMS scripts use `lazyOnload`, with
-`hsConversationsSettings.loadImmediately = false` set before execution. A local
-launcher opens the HubSpot widget on demand. The tracking/bootstrap script can
-still load HubSpot's small Conversations SDK; the widget itself waits for a click.
+configured as external CMS scripts remain behind Marketing consent and use
+`lazyOnload`. The native Conversations script is loaded separately after initial
+paint, including before a choice and after rejection, without the account loader’s
+analytics, advertising integrations, or automatic form collection. The native
+script ID prevents a second chat instance when Marketing consent is later granted.
+HubSpot manages opening, minimizing, and reopening; chat-cookie consent is enabled
+in the widget itself. There is no separate CMS launcher or widget teardown on
+navigation. Storyblok preview keeps automatic chat loading disabled.
 HubSpot forms and meetings initialize within 300px of the viewport.
 
 The Astro layout initializes provider queues early so conversion events can be
@@ -426,7 +430,8 @@ data-consent-category=necessary
 
 Only mark genuinely essential scripts as `necessary`: these execute without a
 choice. Classify every CMS script when rolling out (including existing third-party
-consent widgets). HubSpot's CMS loader defaults to Marketing. Functional content
+consent widgets). HubSpot's CMS loader defaults to Marketing; only its separate
+native Conversations loader is treated as functional. Functional content
 embeds and checkout SDKs keep their own activation behaviour; this is not a
 network-level blocker for arbitrary scripts embedded in raw CMS HTML or custom
 consumer code. Such trackers must use the shared CMS script pipeline.

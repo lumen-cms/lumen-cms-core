@@ -16,8 +16,6 @@ import FastSpringProvider from '../components/FastSpringProvider.astro'
 import ShopifyCart from '../components/ShopifyCart.astro'
 import Block from '../components/Block.astro'
 import PageMetadata from '../components/PageMetadata.astro'
-import HubspotChat from '../components/HubspotChat.astro'
-import { isHubspotLoader } from '../lib/thirdPartyScripts'
 import Consent from '../components/Consent.astro'
 import CustomScripts from '../components/CustomScripts.astro'
 import StoryblokPreview from '../components/StoryblokPreview.astro'
@@ -61,7 +59,7 @@ const showPromotion = isSettingsPage || !page.page || (page.page.component === '
   <link rel="preconnect" href="https://a.storyblok.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
   {!fontCss && <link rel="preconnect" href="https://fonts.googleapis.com" />}
-  {scripts.length > 0 && <CustomScripts scripts={scripts} consent={consent} />}
+  {scripts.length > 0 && <CustomScripts scripts={scripts} consent={consent} preview={context.preview} />}
   <style data-lumen-preview-head is:inline set:html={themeCss(theme)} />
   <style data-lumen-preview-head is:inline set:html={collectPageStyles(page, theme)} />
   {fontCss ? <style data-lumen-preview-head is:inline set:html={fontCss} /> : <link data-lumen-preview-head rel="stylesheet" href={fontsHref} />}
@@ -84,7 +82,6 @@ const showPromotion = isSettingsPage || !page.page || (page.page.component === '
   {shopifyConfig && <ShopifyCart context={context} />}
   <footer class="lm-page-footer">{settings.footer?.map(content => <Block content={content} context={context} />)}</footer>
   {settings.snackbars?.map(content => <Block content={content} context={context} />)}
-  {scripts.some(script => isHubspotLoader(script.url)) && !context.preview && <HubspotChat locale={page.locale} />}
   {settings.chat_button?.map(content => <Block content={content} context={context} />)}
   </AppWrappers>
 
