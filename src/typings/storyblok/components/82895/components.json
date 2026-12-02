@@ -10891,6 +10891,14 @@
           {
             "value": "bottomCenter",
             "name": "Bottom Center"
+          },
+          {
+            "value": "containerStart",
+            "name": "Toolbar container left"
+          },
+          {
+            "value": "containerEnd",
+            "name": "Toolbar container right"
           }
         ],
         "pos": 5
@@ -10940,7 +10948,11 @@
         "type": "tab",
         "display_name": "Classes",
         "keys": [
-          "class_names"
+          "class_names",
+          "styles",
+          "styles_tablet",
+          "styles_mobile",
+          "styles_hover"
         ],
         "pos": 12
       },
@@ -10982,6 +10994,39 @@
           }
         ],
         "pos": 16
+      },
+      "styles": {
+        "type": "bloks",
+        "restrict_components": true,
+        "component_whitelist": [
+          "styles"
+        ],
+        "maximum": "1"
+      },
+      "styles_tablet": {
+        "type": "bloks",
+        "maximum": "1",
+        "restrict_components": true,
+        "component_whitelist": [
+          "styles"
+        ]
+      },
+      "styles_mobile": {
+        "type": "bloks",
+        "max_length": "",
+        "maximum": "1",
+        "restrict_components": true,
+        "component_whitelist": [
+          "styles"
+        ]
+      },
+      "styles_hover": {
+        "type": "bloks",
+        "maximum": "1",
+        "restrict_components": true,
+        "component_whitelist": [
+          "styles"
+        ]
       }
     },
     "image": null,

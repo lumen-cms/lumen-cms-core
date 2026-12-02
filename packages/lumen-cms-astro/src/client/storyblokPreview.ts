@@ -1,5 +1,18 @@
 import { initializeStoryblokEditable } from './storyblokEditable'
 import { updateRichTextPreview } from './richTextPreview'
+function retainDrawers(next: HTMLElement) {
+ const current = document.querySelector<HTMLElement>('[data-preview-drawers]')
+ const replacement = next.querySelector<HTMLElement>('[data-preview-drawers]')
+ if (!current || !replacement || current.dataset.previewDrawers !== replacement.dataset.previewDrawers) return
+ replacement.dataset.leftRequested = current.dataset.leftRequested
+ replacement.dataset.rightRequested = current.dataset.rightRequested
+ const menus = new Map(Array.from(current.querySelectorAll<HTMLDetailsElement>('[data-drawer-menu]'), menu => [menu.dataset.drawerMenu, menu.open]))
+ for (const menu of replacement.querySelectorAll<HTMLDetailsElement>('[data-drawer-menu]')) {
+  const open = menus.get(menu.dataset.drawerMenu)
+  if (open !== undefined) menu.open = open
+ }
+}
+
 /** Debounce server reconciliation while painting supported rich text immediately. Keep the SDK payload protocol, while
  * replacing server-owned styles/attributes and remounting native controls.
  * Also handle the SDK's cancelable update event for integrations using it. */
@@ -62,6 +75,7 @@ export function initializeStoryblokPreview() {
    // Keep JSON configuration scripts, but activate executable modules ourselves.
    next.body.querySelectorAll('script:not([type]), script[type="module"], script[type="text/javascript"]').forEach(script => script.remove())
    const body = document.importNode(next.body, true)
+   retainDrawers(body)
    // The official Bridge holds references to these editor controls. Preserve
    // them across reconciliation so block selection keeps working after typing.
    const controls = ['storyblok__hint', 'storyblok__highlight', 'storyblok__overlay', 'storyblok__overlay-menu', 'storyblok__field-overlay']

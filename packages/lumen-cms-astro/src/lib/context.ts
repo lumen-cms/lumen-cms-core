@@ -15,6 +15,7 @@ export interface RenderContext {
   preview: boolean
   /** Render non-action button blocks as decoration inside summaries and linked cards. */
   decorativeButtons?: boolean
+  drawerButton?: boolean
   /** Accessible name fallback scoped to custom menu trigger blocks. */
   buttonLabel?: string
   components?: AstroRendererOverrides

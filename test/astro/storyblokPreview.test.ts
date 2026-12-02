@@ -243,3 +243,29 @@ it('keeps the SDK preview element connected and ignores its replacement from ser
  expect(document.querySelector('storyblok-preview')).toBe(preview)
  expect(disconnected).not.toHaveBeenCalled()
 })
+
+it('restores drawer requests and individual submenus only for the same story', async () => {
+ setup()
+ const markup = '<section data-preview-drawers="settings"><details data-drawer-menu="nested"></details></section>'
+ document.body.innerHTML = markup
+ const root = () => document.querySelector<HTMLElement>('[data-preview-drawers]')!
+ const details = () => root().querySelector('details')!
+ root().dataset.leftRequested = 'true'
+ details().open = true
+ async function update(key: string, duringRequest?: () => void) {
+  const response = html.replace('</body>', markup.replace('settings', key) + '</body>')
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(response)))
+  const mounted = new Promise(resolve => document.addEventListener('astro:page-load', resolve, { once: true }))
+  input()
+  duringRequest?.()
+  await mounted
+ }
+ await update('settings')
+ expect(root().dataset.leftRequested).toBe('true')
+ expect(details().open).toBe(true)
+ await update('settings', () => { root().dataset.leftRequested = 'false'; details().open = false })
+ expect(root().dataset.leftRequested).toBe('false')
+ expect(details().open).toBe(false)
+ await update('another-story')
+ expect(root().dataset.leftRequested).toBeUndefined()
+})

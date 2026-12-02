@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 — 2026-12-02
+
+- Keep navigation above the settings footer in Storyblok preview and close hover menus when leaving or switching triggers.
+- Support toolbar-container alignment and responsive panel styles. Apply the additive nav-menu schema to each website space to expose the new controls.
+- Render styled drawer buttons and retain open drawers and submenus across edits to the same story.
+
 ## 2.1.5 — 2026-11-22
 
 - Increase travel detail gallery image height from 120px to 200px in Astro and React.

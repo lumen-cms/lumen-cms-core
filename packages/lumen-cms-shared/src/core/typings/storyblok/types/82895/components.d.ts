@@ -2994,7 +2994,7 @@ export interface NavMenuStoryblok {
     [k: string]: unknown;
   };
   icon_collapse_custom?: IconStoryblok[];
-  alignment?: "" | "bottomStart" | "bottomEnd" | "bottomCenter";
+  alignment?: "" | "bottomStart" | "bottomEnd" | "bottomCenter" | "containerStart" | "containerEnd";
   open_on_hover?: boolean;
   outlined?: boolean;
   border_radius?: string;
@@ -3006,6 +3006,10 @@ export interface NavMenuStoryblok {
     values?: string[];
     [k: string]: unknown;
   };
+  styles?: StylesStoryblok[];
+  styles_tablet?: StylesStoryblok[];
+  styles_mobile?: StylesStoryblok[];
+  styles_hover?: StylesStoryblok[];
   component: "nav_menu";
   _uid: string;
   _editable?: string | undefined;

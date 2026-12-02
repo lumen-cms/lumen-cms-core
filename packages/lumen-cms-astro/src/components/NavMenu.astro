@@ -1,14 +1,17 @@
 ---
 import type { NavMenuStoryblok } from 'lumen-cms-shared/core/typings/generated/components-schema'
 import type { RenderContext } from '../lib/context'
+import { blockStyles } from '../lib/blockStyles'
 import Block from './Block.astro'
 import Icon from './Icon.astro'
 interface Props { content: NavMenuStoryblok; context: RenderContext; initialOpen?: boolean }
 const { content, context, initialOpen = false } = Astro.props
+const { css, className } = blockStyles(content, context.theme)
 const custom = !!content.body?.length && content.body[0].component !== 'nav_menu_item'
 const id = `menu-${content._uid}`
 const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${context.page.slug?.replace(/^\/+/, '')}"`)
 ---
+{css && !(Astro.locals as { cmsStylesInHead?: boolean }).cmsStylesInHead && <style is:inline set:html={css} />}
 <div class="dropdown lm-menu" data-lm-menu data-initial-open={initialOpen} data-hover={!!content.open_on_hover} data-alignment={content.alignment}>
  {content.title_custom?.length ? <div data-menu-trigger>{content.title_custom.map(child => <Block content={child} context={{ ...context, buttonLabel: content.title }} />)}</div> :
  <button type="button" data-menu-trigger aria-controls={id} aria-haspopup={custom ? 'dialog' : 'menu'} aria-expanded="false" class:list={['btn btn-ghost lm-button lm-labelled-button MuiButton-root lm-default-color', `lm-menu-trigger_${content._uid}`, { lm_menu_active: active }]}>
@@ -16,7 +19,7 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
   <span class="lm-menu-expand lm-button-trailing"><Icon name={content.icon?.name || (content.icon_custom?.[0] ? undefined : 'chevron-down')} url={content.icon_custom?.[0]?.icon_url} /></span>
   <span class="lm-menu-collapse lm-button-trailing"><Icon name={content.icon_collapse?.name || (content.icon_collapse_custom?.[0] ? undefined : 'chevron-up')} url={content.icon_collapse_custom?.[0]?.icon_url} /></span>
  </button>}
- <div id={id} hidden popover={context.preview ? undefined : 'manual'} data-menu-panel class:list={['dropdown-content bg-base-100 rounded-box lm-menu-panel', content.class_names?.values, { 'lm-menu-custom': custom }]} role={custom ? 'dialog' : 'menu'} aria-label={content.title} style={{ borderRadius: content.border_radius, border: content.outlined ? '1px solid #0002' : undefined, boxShadow: content.outlined ? 'none' : context.theme.shadows[content.elevation ? Number(content.elevation) : 8] }}>{custom ? <div class="lm-menu-custom-body">{content.body?.map(child => <Block content={child} context={context} />)}</div> : <ul class="menu w-full" role="presentation">{content.body?.map(child => <li role="none"><Block content={child} context={context} /></li>)}</ul>}</div>
+ <div id={id} hidden popover={context.preview ? undefined : 'manual'} data-menu-panel class:list={['dropdown-content bg-base-100 rounded-box lm-menu-panel', className, content.class_names?.values, { 'lm-menu-custom': custom }]} role={custom ? 'dialog' : 'menu'} aria-label={content.title} style={{ '--lm-menu-radius': content.border_radius, '--lm-menu-border': content.outlined ? '1px solid #0002' : undefined, '--lm-menu-shadow': content.outlined ? 'none' : context.theme.shadows[content.elevation ? Number(content.elevation) : 8] }}>{custom ? <div class="lm-menu-custom-body">{content.body?.map(child => <Block content={child} context={context} />)}</div> : <ul class="menu w-full" role="presentation">{content.body?.map(child => <li role="none"><Block content={child} context={context} /></li>)}</ul>}</div>
 </div>
 <script>
  import { onUnmount } from '../client/lifecycle'
@@ -25,7 +28,9 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
    if (root.dataset.initialized) return
    root.dataset.initialized = 'true'
    const listeners = new AbortController()
-   onUnmount(root, () => listeners.abort())
+   let closeTimer: number | undefined
+   const cancelClose = () => window.clearTimeout(closeTimer)
+   onUnmount(root, () => { cancelClose(); listeners.abort() })
    const trigger = root.querySelector<HTMLElement>('[data-menu-trigger]')!
    const panel = root.querySelector<HTMLElement>('[data-menu-panel]')!
    const controls = trigger.matches('button,a') ? [trigger] : Array.from(trigger.querySelectorAll<HTMLElement>('button,a'))
@@ -33,13 +38,19 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
    const position = () => {
     const rect = trigger.getBoundingClientRect()
     const width = panel.getBoundingClientRect().width
-    const left = root.dataset.alignment === 'bottomEnd' ? rect.right - width : root.dataset.alignment === 'bottomCenter' ? rect.left + rect.width / 2 - width / 2 : rect.left
+    const toolbar = root.closest('.lm-toolbar__main, .lm-system-bar .lm-toolbar-row')?.getBoundingClientRect()
+    const anchor = toolbar || rect
+    const left = root.dataset.alignment === 'containerStart' ? anchor.left
+     : root.dataset.alignment === 'containerEnd' ? anchor.right - width
+     : root.dataset.alignment === 'bottomEnd' ? rect.right - width : root.dataset.alignment === 'bottomCenter' ? rect.left + rect.width / 2 - width / 2 : rect.left
     panel.style.left = `${Math.max(8, Math.min(left, innerWidth - width - 8))}px`
     panel.style.top = `${Math.min(rect.bottom, Math.max(8, innerHeight - panel.offsetHeight - 8))}px`
    }
    const toggle = (open: boolean, focus = false) => {
     // Published menus escape stacking contexts. In preview, keep the panel below
     // Storyblok’s document-level selection overlays so clicks reach the editor.
+    cancelClose()
+    if (open && panel.hidden) root.dispatchEvent(new CustomEvent('lumen:menu-open', { bubbles: true }))
     if (!open && panel.matches(':popover-open')) panel.hidePopover()
     panel.hidden = !open
     if (open && panel.hasAttribute('popover') && !panel.matches(':popover-open')) panel.showPopover()
@@ -49,7 +60,20 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
    }
    trigger.addEventListener('click', event => { event.preventDefault(); toggle(!!panel.hidden) })
    trigger.addEventListener('keydown', event => { if (event.key === 'ArrowDown') { event.preventDefault(); toggle(true, true) } })
-   if (root.dataset.hover === 'true') trigger.addEventListener('mouseenter', () => toggle(true))
+   document.addEventListener('lumen:menu-open', event => {
+    if (!panel.hidden && event.target instanceof Element && !root.contains(event.target)) toggle(false)
+   }, { signal: listeners.signal })
+   if (root.dataset.hover === 'true') {
+    root.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') toggle(true) })
+    const scheduleClose = () => {
+     cancelClose()
+     closeTimer = window.setTimeout(() => {
+      if (!root.matches(':hover') && !root.contains(document.activeElement)) toggle(false)
+     }, 150)
+    }
+    root.addEventListener('pointerleave', scheduleClose)
+    root.addEventListener('focusout', scheduleClose)
+   }
    document.addEventListener('click', event => { if (!root.contains(event.target as Node)) toggle(false) }, { signal: listeners.signal })
    root.addEventListener('keydown', event => {
     if (event.key === 'Escape') { toggle(false); controls[0]?.focus() }

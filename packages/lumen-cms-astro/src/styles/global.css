@@ -283,7 +283,7 @@
  @media(max-width:1919.95px) { .lm-hide-below-xl { display: none !important; } }
  @media(min-width:1920px) { .lm-hide-from-xl { display: none !important; } }
  .lm-page-main { margin-left: var(--lm-left-shift,0px); margin-right: var(--lm-right-shift,0px); transition: margin .2s; }
- .lm-page-footer { position: relative; z-index: 1201; margin-left: var(--lm-left-shift,0px); transition: margin .2s; }
+ .lm-page-footer { position: relative; z-index: 1; margin-left: var(--lm-left-shift,0px); transition: margin .2s; }
  .lm-left-drawer { left: 0; right: auto; width: var(--lm-left-width); border-right: 1px solid #0002; }
  .lm-right-drawer { right: 0; left: auto; width: var(--lm-right-width); padding: 16px; border-left: 1px solid #0002; z-index: 1099; }
  .lm-search-opener { display: inline-flex; align-items: center; vertical-align: middle; justify-content: flex-start; gap: 8px; width: var(--lm-search-width); max-width: 100%; padding: 0 12px; color: inherit; background: #0000000a; cursor: pointer; }

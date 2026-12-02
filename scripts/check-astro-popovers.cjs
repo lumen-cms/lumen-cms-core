@@ -32,6 +32,37 @@ async function main() {
       await page.addScriptTag({ content: editableScript })
       await page.evaluate(() => window.fixtureEditable.initializeStoryblokEditable())
       await page.locator('#popover-regression-fixture').evaluate(el => { el.hidden = false })
+      const drawerButton = page.locator('#lm-left-drawer .lm-outlined').filter({ hasText: 'Drawer action' })
+      assert.equal(await drawerButton.getAttribute('href'), '#target')
+      assert.equal(await drawerButton.evaluate(el => getComputedStyle(el).paddingLeft), '13px')
+      const fixture = page.locator('#popover-regression-fixture')
+      const header = fixture.locator('header')
+      await fixture.evaluate(el => { el.style.cssText = 'position:fixed;inset:64px 0 auto;z-index:10000' })
+      for (const edge of ['containerStart', 'containerEnd']) {
+        const trigger = header.getByRole('button', { name: edge })
+        const panel = header.locator('#menu-' + edge)
+        await trigger.hover()
+        await panel.waitFor({ state: 'visible' })
+        assert.equal(await header.locator('[aria-expanded=true]').count(), 1)
+        const result = await panel.evaluate((el, edge) => {
+          const bounds = el.getBoundingClientRect()
+          const nav = el.closest('nav').getBoundingClientRect()
+          const footer = el.closest('header').nextElementSibling.getBoundingClientRect()
+          const x = bounds.left + bounds.width / 2
+          const y = Math.max(bounds.top, footer.top) + 2
+          return {
+            aligned: Math.abs(edge === 'containerStart' ? nav.left - bounds.left : nav.right - bounds.right) <= 1,
+            padding: getComputedStyle(el).paddingLeft,
+            aboveFooter: y < footer.bottom && y < bounds.bottom && el.contains(document.elementFromPoint(x, y))
+          }
+        }, edge)
+        assert.deepEqual(result, { aligned: true, padding: '12px', aboveFooter: true })
+        await panel.hover()
+        assert.equal(await panel.isVisible(), true)
+      }
+      await fixture.locator('footer').hover({ position: { x: 2, y: 110 } })
+      await header.locator('#menu-containerEnd').waitFor({ state: 'hidden' })
+      await fixture.evaluate(el => el.removeAttribute('style'))
       for (const preview of [false, true]) {
         const trigger = page.getByRole('button', { name: `Notifications ${preview}`, exact: true })
         await trigger.click()
