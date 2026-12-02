@@ -26,7 +26,6 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
 </div>
 <script>
  import { onUnmount } from '../client/lifecycle'
- const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
  const rowOf = (menu: Element) => menu.closest('.lm-toolbar-row, .lm-toolbar__main')
  const dismiss = (panel: HTMLElement) => {
   if (panel.matches(':popover-open')) panel.hidePopover()
@@ -59,6 +58,7 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
   return finish
  }
  function setupMenus() {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   document.querySelectorAll<HTMLElement>('[data-lm-menu]').forEach(root => {
    if (root.dataset.initialized) return
    root.dataset.initialized = 'true'
