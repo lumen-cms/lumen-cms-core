@@ -257,7 +257,7 @@ async function main() {
           return first === document.activeElement && first.matches(':focus-visible')
         }), true, 'Keyboard navigation must retain visible focus on the first drawer item')
         await page.keyboard.press('Escape')
-        assert.equal(await page.locator('#lm-left-drawer').evaluate(el => el.open), false)
+        await page.locator('#lm-left-drawer').waitFor({ state: 'hidden' })
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
         assert.equal(await toggle.evaluate(el => el === document.activeElement), true)
       } else {

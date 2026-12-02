@@ -6,6 +6,88 @@ const { chromium } = require('playwright')
 const { buildSync } = require('esbuild')
 const editableScript = buildSync({ entryPoints: [path.resolve(__dirname, '../packages/lumen-cms-astro/src/client/storyblokEditable.ts')], bundle: true, write: false, format: 'iife', globalName: 'fixtureEditable' }).outputFiles[0].text
 
+async function checkNavigation(page, base) {
+ for (const mode of ['published', 'preview']) {
+  for (const reduced of [false, true]) {
+   await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
+   await page.setViewportSize({ width: 1280, height: 800 })
+   await page.goto(base + '/navigation-fixtures/' + mode + '/')
+   const root = page.locator('[data-lm-drawers]')
+   await root.locator('[open]#lm-right-drawer').waitFor()
+   const menus = page.locator('nav [data-lm-menu]')
+   await menus.first().hover()
+   await menus.nth(1).hover()
+   // Click the third trigger during the previous hover handoff.
+   const last = menus.last().locator('[data-menu-trigger]')
+   const panel = menus.last().locator('[data-menu-panel]')
+   const state = await last.evaluate(trigger => {
+    trigger.click()
+    const incoming = trigger.nextElementSibling
+    const outgoing = document.querySelector('nav [data-menu-panel][inert]')
+    let continuous = false
+    if (outgoing) {
+     // Sample the same frame on both surfaces, independent of runner speed.
+     for (const el of [incoming, outgoing]) {
+      const animation = el.getAnimations()[0]
+      animation.pause()
+      animation.currentTime = 90
+     }
+     const a = incoming.getBoundingClientRect(), b = outgoing.getBoundingClientRect()
+     const opacity = Number(getComputedStyle(incoming).opacity)
+     continuous = ['x', 'y', 'width', 'height'].every(key => Math.abs(a[key] - b[key]) < 1)
+      && opacity > 0 && opacity < 1 && getComputedStyle(outgoing).opacity === '1'
+     for (const el of [incoming, outgoing]) el.getAnimations()[0].play()
+    }
+    return { active: !incoming.hidden && !incoming.inert, topLayer: incoming.matches(':popover-open'),
+     retiring: !!outgoing, continuous, moving: incoming.getAnimations().length > 0 }
+   })
+   assert.deepEqual(state, { active: true, topLayer: mode === 'published', retiring: !reduced, continuous: !reduced, moving: !reduced })
+   await page.waitForFunction(() => document.querySelectorAll('nav [data-menu-panel]:not([hidden])').length === 1)
+   await last.press('ArrowDown')
+   assert.equal(await panel.locator(':focus').count(), 1)
+   await page.keyboard.press('Escape')
+   assert.equal(await last.evaluate(el => document.activeElement === el), true)
+   await last.press('Enter')
+   await page.mouse.click(700, 700)
+   assert.equal(await panel.isVisible(), false, mode + ' outside click, reduced=' + reduced)
+
+   const left = root.locator('#lm-left-drawer')
+   const toggle = page.getByRole('button', { name: 'Drawer left toggle' })
+   await toggle.click()
+   const group = left.locator('[data-drawer-menu="Product"]')
+   const heading = group.locator('summary.fixture-trigger h1')
+   assert.equal(await heading.innerText(), 'NAV MENU')
+   assert.equal(await group.evaluate(el => !el.open && getComputedStyle(el).backgroundColor === 'rgb(255, 0, 0)'), true)
+   await group.locator('summary').press('Enter')
+   assert.equal(await group.evaluate(el => el.open && getComputedStyle(el).backgroundColor === 'rgb(255, 0, 0)'), true)
+   assert.equal(await left.locator('[data-drawer-menu="Solutions"] summary :is(a,button,[data-lm-action])').count(), 0)
+   assert.equal(await left.locator('[data-drawer-menu="Resources"] summary').innerText(), 'Resources')
+   await toggle.click()
+   assert.equal(await left.evaluate(el => el.open), !reduced)
+   await toggle.evaluate(el => el.click())
+   await page.waitForFunction(() => {
+    const el = document.querySelector('#lm-left-drawer')
+    return el.open && !el.hasAttribute('data-offscreen') && getComputedStyle(el).transform === 'none'
+   })
+   await toggle.click()
+   await left.waitFor({ state: 'hidden' })
+   await page.setViewportSize({ width: 375, height: 812 })
+   const right = root.locator('#lm-right-drawer')
+   await right.waitFor({ state: 'hidden' })
+   await page.getByRole('button', { name: 'Drawer right toggle' }).click()
+   assert.equal(await right.evaluate(el => el.matches(':modal')), true)
+   await page.keyboard.press('Escape')
+   await right.waitFor({ state: 'hidden' })
+   await toggle.click()
+   await left.locator('summary').first().waitFor()
+   await page.mouse.click(370, 400)
+   await left.waitFor({ state: 'hidden' })
+   assert.equal(await toggle.evaluate(el => el === document.activeElement), true)
+  }
+ }
+ await page.emulateMedia({ reducedMotion: 'no-preference' })
+}
+
 async function main() {
  const root = path.resolve(__dirname, '../packages/lumen-cms-astro/dist/fixture')
  const server = http.createServer(async (req, res) => {
@@ -25,6 +107,7 @@ async function main() {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.route('https://a.storyblok.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="teal"/></svg>' }))
+  await checkNavigation(page, 'http://127.0.0.1:' + server.address().port)
   for (const width of [375, 599, 600, 899, 900, 1280]) {
    await page.setViewportSize({ width, height: 812 })
    await page.goto(`http://127.0.0.1:${server.address().port}/__fixture/`)
@@ -56,6 +139,7 @@ async function main() {
         await panel.waitFor({ state: 'visible' })
         assert.equal(await header.locator('.lm-menu-open').count(), 1)
         assert.equal(await trigger.locator('xpath=ancestor-or-self::*[@data-menu-trigger][1]').locator('.lm-menu-collapse').isVisible(), true)
+        await panel.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
         const result = await panel.evaluate((el, edge) => {
           const bounds = el.getBoundingClientRect()
           const nav = el.closest('nav').getBoundingClientRect()
@@ -131,7 +215,7 @@ async function main() {
       await page.locator('#popover-regression-fixture').evaluate(el => { el.hidden = true })
   }
   assert.deepEqual(errors, [])
-  console.log('Popover regressions: wrapping, viewport bounds and editor overlay clicks passed at six widths')
+  console.log('Navigation regressions passed for preview and published output, normal and reduced motion, and popovers at six widths')
  } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)) }
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

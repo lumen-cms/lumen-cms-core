@@ -26,6 +26,38 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
 </div>
 <script>
  import { onUnmount } from '../client/lifecycle'
+ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+ const rowOf = (menu: Element) => menu.closest('.lm-toolbar-row, .lm-toolbar__main')
+ const dismiss = (panel: HTMLElement) => {
+  if (panel.matches(':popover-open')) panel.hidePopover()
+  panel.hidden = true
+  panel.parentElement?.classList.remove('dropdown-open')
+  panel.inert = false
+ }
+ function handoff(previous: HTMLElement, from: DOMRect, panel: HTMLElement) {
+  const to = panel.getBoundingClientRect()
+  const timing = { duration: 180, easing: 'ease-out' }
+  // Transform the measured boxes so authored (including !important) sizes
+  // remain the source of truth for layout throughout the crossfade.
+  const fit = (box: DOMRect, target: DOMRect) => ({
+   transformOrigin: 'top left',
+   transform: `translate(${target.x - box.x}px, ${target.y - box.y}px) scale(${target.width / (box.width || 1)}, ${target.height / (box.height || 1)})`
+  })
+  const oldBox = previous.getBoundingClientRect()
+  const outgoing = previous.animate([fit(oldBox, from), fit(oldBox, to)], timing)
+  const incoming = panel.animate([{ ...fit(to, from), opacity: 0 }, { ...fit(to, to), opacity: 1 }], timing)
+  let finished = false
+  const finish = () => {
+   if (finished) return
+   finished = true
+   incoming.onfinish = null
+   outgoing.cancel()
+   incoming.cancel()
+   if (previous.inert) dismiss(previous)
+  }
+  incoming.onfinish = finish
+  return finish
+ }
  function setupMenus() {
   document.querySelectorAll<HTMLElement>('[data-lm-menu]').forEach(root => {
    if (root.dataset.initialized) return
@@ -33,7 +65,9 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
    const listeners = new AbortController()
    let closeTimer: number | undefined
    const cancelClose = () => window.clearTimeout(closeTimer)
-   onUnmount(root, () => { cancelClose(); listeners.abort() })
+   let finishHandoff: (() => void) | undefined
+   const settle = () => { finishHandoff?.(); finishHandoff = undefined }
+   onUnmount(root, () => { settle(); cancelClose(); listeners.abort() })
    const trigger = root.querySelector<HTMLElement>('[data-menu-trigger]')!
    const panel = root.querySelector<HTMLElement>('[data-menu-panel]')!
    const controls = trigger.matches('button,a') ? [trigger] : Array.from(trigger.querySelectorAll<HTMLElement>('button,a'))
@@ -57,22 +91,39 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
     panel.style.left = `${Math.max(8, Math.min(left, innerWidth - width - 8))}px`
     panel.style.top = `${Math.min(rect.bottom, Math.max(8, innerHeight - panel.offsetHeight - 8))}px`
    }
-   const toggle = (open: boolean, focus = false) => {
-    // Published menus escape stacking contexts. In preview, keep the panel below
-    // Storyblok’s document-level selection overlays so clicks reach the editor.
+   const isOpen = () => root.classList.contains('lm-menu-open')
+   const toggle = (open: boolean, focus = false, retainSurface = false) => {
     cancelClose()
-    if (open && panel.hidden) root.dispatchEvent(new CustomEvent('lumen:menu-open', { bubbles: true }))
-    if (!open && panel.matches(':popover-open')) panel.hidePopover()
-    panel.hidden = !open
-    if (open && panel.hasAttribute('popover') && !panel.matches(':popover-open')) panel.showPopover()
-    root.classList.toggle('lm-menu-open', open); root.classList.toggle('dropdown-open', open)
-    controls.forEach(control => control.setAttribute('aria-expanded', String(open)))
-    if (open) { position(); if (focus) panel.querySelector<HTMLElement>('a,button,[tabindex]')?.focus() }
+    if (open !== isOpen()) {
+     const row = rowOf(root)
+     const sibling = open && row && !reducedMotion.matches
+      ? Array.from(row.querySelectorAll('.lm-menu-open')).find(menu =>
+        rowOf(menu) === row && !menu.contains(root) && !root.contains(menu))
+      : undefined
+     const previous = sibling?.querySelector<HTMLElement>(':scope > [data-menu-panel]')
+     const from = previous?.getBoundingClientRect()
+     settle()
+     if (open) {
+      root.dispatchEvent(new CustomEvent('lumen:menu-open', { bubbles: true, detail: previous }))
+      panel.hidden = false
+      if (panel.hasAttribute('popover')) panel.showPopover()
+     } else if (retainSurface) {
+      panel.inert = true
+     } else dismiss(panel)
+     root.classList.toggle('lm-menu-open', open)
+     root.classList.toggle('dropdown-open', open || retainSurface)
+     controls.forEach(control => control.setAttribute('aria-expanded', String(open)))
+     if (open) {
+      position()
+      if (previous && from) finishHandoff = handoff(previous, from, panel)
+     }
+    }
+    if (open && focus) panel.querySelector<HTMLElement>('a,button,[tabindex]')?.focus()
    }
-   trigger.addEventListener('click', event => { event.preventDefault(); toggle(!!panel.hidden) })
+   trigger.addEventListener('click', event => { event.preventDefault(); toggle(!isOpen()) })
    trigger.addEventListener('keydown', event => { if (event.key === 'ArrowDown') { event.preventDefault(); toggle(true, true) } })
    document.addEventListener('lumen:menu-open', event => {
-    if (!panel.hidden && event.target instanceof Element && !root.contains(event.target)) toggle(false)
+    if (isOpen() && event.target instanceof Element && !root.contains(event.target)) toggle(false, false, (event as CustomEvent).detail === panel)
    }, { signal: listeners.signal })
    if (root.dataset.hover === 'true') {
     root.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') toggle(true) })
@@ -97,8 +148,10 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
     items[next].focus()
    })
    if (root.dataset.initialOpen === 'true') toggle(true)
-   window.addEventListener('resize', () => { if (!panel.hidden) position() }, { signal: listeners.signal })
-   window.addEventListener('scroll', () => { if (!panel.hidden) position() }, { passive: true, signal: listeners.signal })
+   const reposition = () => { if (isOpen()) { settle(); position() } }
+   reducedMotion.addEventListener('change', settle, { signal: listeners.signal })
+   window.addEventListener('resize', reposition, { signal: listeners.signal })
+   window.addEventListener('scroll', reposition, { passive: true, signal: listeners.signal })
   })
  }
  setupMenus(); document.addEventListener('astro:page-load', setupMenus); document.addEventListener('lumen:content-mounted', setupMenus)

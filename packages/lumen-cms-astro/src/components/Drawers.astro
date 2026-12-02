@@ -48,29 +48,53 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
   const variant = () => (mobile.matches ? root.dataset.mobileVariant : root.dataset.desktopVariant) || 'temporary'
   let leftRequested = root.dataset.leftRequested === 'true'
   let rightRequested = root.dataset.rightRequested === 'true'
+  let initialized = false
+  const listeners = new AbortController()
+  const exits = new WeakMap<HTMLDialogElement, Animation>()
   const apply = (drawer: HTMLDialogElement, open: boolean, modal: boolean) => {
-   if (drawer.open && drawer.matches(':modal') !== modal) drawer.close()
-   if (open && !drawer.open) { if (modal) drawer.showModal(); else drawer.show() }
-   if (!open && drawer.open) drawer.close()
-   drawer.classList.toggle('lm-drawer-modal', modal)
+   if (open) {
+    if (drawer.open && drawer.matches(':modal') !== modal) drawer.close()
+    drawer.classList.toggle('lm-drawer-modal', modal)
+    exits.delete(drawer)
+    if (!drawer.open) {
+     drawer.toggleAttribute('data-offscreen', initialized)
+     if (modal) drawer.showModal()
+     else drawer.show()
+     // Establish the offscreen starting position before transitioning into view.
+     if (initialized) drawer.getBoundingClientRect()
+    }
+    drawer.removeAttribute('data-offscreen')
+   } else if (drawer.open && !drawer.hasAttribute('data-offscreen')) {
+    drawer.setAttribute('data-offscreen', '')
+    const slide = drawer.getAnimations().find(animation =>
+     animation instanceof CSSTransition && animation.transitionProperty === 'transform')
+    const finish = () => {
+     if (exits.get(drawer) === slide && drawer.hasAttribute('data-offscreen') && drawer.open) drawer.close()
+    }
+    if (slide) {
+     exits.set(drawer, slide)
+     slide.finished.then(finish, finish)
+    } else drawer.close()
+   }
   }
   const render = () => {
    root.dataset.leftRequested = String(leftRequested)
    root.dataset.rightRequested = String(rightRequested)
    apply(left, variant() === 'permanent' || leftRequested, variant() === 'temporary')
    if (right) apply(right, rightDesktop.matches || rightRequested, !rightDesktop.matches)
-   const shift = variant() !== 'temporary' && leftRequested && leftDesktop.matches
+   const leftOpen = variant() === 'permanent' || leftRequested
+   const shift = variant() !== 'temporary' && leftOpen && leftDesktop.matches
    document.body.style.setProperty('--lm-left-shift', shift ? root.style.getPropertyValue('--lm-left-width') : '0px')
    document.body.style.setProperty('--lm-header-left-shift', shift && root.dataset.belowToolbar !== 'true' ? root.style.getPropertyValue('--lm-left-width') : '0px')
    document.body.style.setProperty('--lm-right-shift', right && rightDesktop.matches ? root.style.getPropertyValue('--lm-right-width') : '0px')
-   triggers.forEach(trigger => trigger.querySelectorAll('button,a').forEach(button => button.setAttribute('aria-expanded', String(trigger.dataset.drawerTrigger === 'right' ? !!right?.open : left.open))))
+   triggers.forEach(trigger => trigger.querySelectorAll('button,a').forEach(button => button.setAttribute('aria-expanded', String(trigger.dataset.drawerTrigger === 'right' ? rightDesktop.matches || rightRequested : leftOpen))))
   }
   triggers.forEach(trigger => trigger.addEventListener('click', event => {
    event.preventDefault()
    if (trigger.dataset.drawerTrigger === 'right') rightRequested = !rightRequested
    else leftRequested = !leftRequested
    render()
-  }))
+  }, { signal: listeners.signal }))
   ;[left, right].forEach(drawer => {
    if (!drawer) return
    const close = () => { if (drawer === left) leftRequested = false; else rightRequested = false; render() }
@@ -84,11 +108,15 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
   const resize = () => { if (variant() === 'temporary' || !leftDesktop.matches) leftRequested = false; rightRequested = false; render() }
   mobile.addEventListener('change', resize); leftDesktop.addEventListener('change', resize); rightDesktop.addEventListener('change', resize)
   onUnmount(root, () => {
+   listeners.abort()
    mobile.removeEventListener('change', resize)
    leftDesktop.removeEventListener('change', resize)
    rightDesktop.removeEventListener('change', resize)
   })
   render()
+  document.body.getBoundingClientRect()
+  root.setAttribute('data-drawer-motion-ready', '')
+  initialized = true
  }
  setupDrawers(); document.addEventListener('astro:page-load', setupDrawers); document.addEventListener('lumen:content-mounted', setupDrawers)
 </script>

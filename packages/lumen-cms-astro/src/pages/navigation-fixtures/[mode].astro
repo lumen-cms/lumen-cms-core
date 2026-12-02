@@ -1,0 +1,34 @@
+---
+import '../../styles/global.css'
+import { createCmsTheme, themeCss } from 'lumen-cms-shared/theme'
+import type { NavMenuStoryblok } from 'lumen-cms-shared/core/typings/generated/components-schema'
+import type { RenderContext } from '../../lib/context'
+import Block from '../../components/Block.astro'
+import Drawers from '../../components/Drawers.astro'
+
+export function getStaticPaths() {
+ return process.env.LUMEN_SITE ? [] : ['preview', 'published'].map(mode => ({ params: { mode } }))
+}
+const theme = createCmsTheme()
+const menus: NavMenuStoryblok[] = ['Product', 'Solutions', 'Resources'].map((title, index) => ({
+ component: 'nav_menu', _uid: title, title, open_on_hover: index !== 2,
+ styles: [{ component: 'styles', _uid: title + '-styles', width: (180 + index * 32) + 'px', background_color: { rgba: 'red' } }],
+ trigger_classes: 'fixture-trigger',
+ title_custom: index === 0 ? [{ component: 'headline', _uid: 'heading', typography: 'headline1', text: 'NAV MENU' }]
+  : index === 1 ? [{ component: 'button', _uid: 'styled-title', label: title, on_click_function: 'customAction' }] : [],
+ body: Array.from({ length: index + 1 }, (_, i) => ({
+  component: 'nav_menu_item', _uid: title + i, label: title + i,
+  link: { fieldtype: 'multilink', linktype: 'url', id: '', cached_url: '#target', url: '#target' }
+ }))
+}))
+const context: RenderContext = { theme, preview: Astro.params.mode === 'preview', page: {
+ locale: 'en', slug: '/navigation', settings: { component: 'global', theme_base: 'base', _uid: 'settings', drawer_variant: 'persistent', drawer_body: menus },
+ page: { component: 'page', _uid: 'page', right_body: [{ component: 'headline', _uid: 'right', text: 'Page navigation' }] }
+} }
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><style is:inline set:html={themeCss(theme)} /></head>
+<body>
+ <nav class="lm-toolbar__main"><div class="lm-toolbar-row">{menus.map(content => <Block context={context} content={content} />)}</div></nav>
+ <main class="lm-page-main" id="target">{[false, true].map(right => <Block context={context} content={{ component: 'toolbar_navi_button', _uid: 'toggle-' + right, is_right_drawer: right, force_show: true }} />)}</main>
+ <Drawers context={context} />
+</body></html>
