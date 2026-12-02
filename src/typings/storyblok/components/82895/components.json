@@ -10952,7 +10952,8 @@
           "styles",
           "styles_tablet",
           "styles_mobile",
-          "styles_hover"
+          "styles_hover",
+          "trigger_classes"
         ],
         "pos": 12
       },
@@ -11027,6 +11028,11 @@
         "component_whitelist": [
           "styles"
         ]
+      },
+      "trigger_classes": {
+        "type": "text",
+        "display_name": "Trigger CSS classes",
+        "description": "Space-separated classes for the top navigation trigger."
       }
     },
     "image": null,

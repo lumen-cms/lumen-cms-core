@@ -41,9 +41,14 @@ async function main() {
       for (const edge of ['containerStart', 'containerEnd']) {
         const trigger = header.getByRole('button', { name: edge })
         const panel = header.locator('#menu-' + edge)
+        assert.equal(await trigger.evaluate(el => getComputedStyle(el.closest('[data-menu-trigger]')).cursor), 'pointer')
+        if (edge === 'containerEnd') {
+          assert.equal(await trigger.evaluate(el => el.matches('.fixture-trigger-class.custom-title-button') && getComputedStyle(el).paddingLeft === '11px'), true)
+        }
         await trigger.hover()
         await panel.waitFor({ state: 'visible' })
-        assert.equal(await header.locator('[aria-expanded=true]').count(), 1)
+        assert.equal(await header.locator('.lm-menu-open').count(), 1)
+        assert.equal(await trigger.locator('xpath=ancestor-or-self::*[@data-menu-trigger][1]').locator('.lm-menu-collapse').isVisible(), true)
         const result = await panel.evaluate((el, edge) => {
           const bounds = el.getBoundingClientRect()
           const nav = el.closest('nav').getBoundingClientRect()
@@ -62,6 +67,12 @@ async function main() {
       }
       await fixture.locator('footer').hover({ position: { x: 2, y: 110 } })
       await header.locator('#menu-containerEnd').waitFor({ state: 'hidden' })
+      const headline = header.getByRole('button', { name: 'containerStart' })
+      await headline.focus()
+      await headline.press('Space')
+      assert.equal(await headline.getAttribute('aria-expanded'), 'true')
+      await headline.press('Escape')
+      assert.equal(await headline.getAttribute('aria-expanded'), 'false')
       await fixture.evaluate(el => el.removeAttribute('style'))
       for (const preview of [false, true]) {
         const trigger = page.getByRole('button', { name: `Notifications ${preview}`, exact: true })

@@ -8,17 +8,19 @@ interface Props { content: NavMenuStoryblok; context: RenderContext; initialOpen
 const { content, context, initialOpen = false } = Astro.props
 const { css, className } = blockStyles(content, context.theme)
 const custom = !!content.body?.length && content.body[0].component !== 'nav_menu_item'
+const titleBlocks = content.title_custom || []
+const triggerClasses = content.trigger_classes?.trim().split(/\s+/) || []
+const Trigger = titleBlocks.length ? 'div' : 'button'
 const id = `menu-${content._uid}`
 const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${context.page.slug?.replace(/^\/+/, '')}"`)
 ---
 {css && !(Astro.locals as { cmsStylesInHead?: boolean }).cmsStylesInHead && <style is:inline set:html={css} />}
 <div class="dropdown lm-menu" data-lm-menu data-initial-open={initialOpen} data-hover={!!content.open_on_hover} data-alignment={content.alignment}>
- {content.title_custom?.length ? <div data-menu-trigger>{content.title_custom.map(child => <Block content={child} context={{ ...context, buttonLabel: content.title }} />)}</div> :
- <button type="button" data-menu-trigger aria-controls={id} aria-haspopup={custom ? 'dialog' : 'menu'} aria-expanded="false" class:list={['btn btn-ghost lm-button lm-labelled-button MuiButton-root lm-default-color', `lm-menu-trigger_${content._uid}`, { lm_menu_active: active }]}>
-  {content.start_icon?.name && <span class="lm-button-start"><Icon name={content.start_icon.name} /></span>}{content.title}
+ <Trigger type={titleBlocks.length ? undefined : 'button'} data-menu-trigger data-custom-title={titleBlocks.length || undefined} aria-controls={id} aria-haspopup={custom ? 'dialog' : 'menu'} aria-expanded="false" class:list={[titleBlocks.length ? 'lm-menu-custom-trigger' : 'btn btn-ghost lm-button lm-labelled-button MuiButton-root lm-default-color', triggerClasses, `lm-menu-trigger_${content._uid}`, { lm_menu_active: active }]}>
+  {titleBlocks.length ? titleBlocks.map(child => <Block content={child.component === 'button' && triggerClasses.length ? { ...child, class_names: { ...child.class_names, values: [...(child.class_names?.values || []), ...triggerClasses] } } : child} context={{ ...context, buttonLabel: content.title }} />) : <>{content.start_icon?.name && <span class="lm-button-start"><Icon name={content.start_icon.name} /></span>}{content.title}</>}
   <span class="lm-menu-expand lm-button-trailing"><Icon name={content.icon?.name || (content.icon_custom?.[0] ? undefined : 'chevron-down')} url={content.icon_custom?.[0]?.icon_url} /></span>
   <span class="lm-menu-collapse lm-button-trailing"><Icon name={content.icon_collapse?.name || (content.icon_collapse_custom?.[0] ? undefined : 'chevron-up')} url={content.icon_collapse_custom?.[0]?.icon_url} /></span>
- </button>}
+ </Trigger>
  <div id={id} hidden popover={context.preview ? undefined : 'manual'} data-menu-panel class:list={['dropdown-content bg-base-100 rounded-box lm-menu-panel', className, content.class_names?.values, { 'lm-menu-custom': custom }]} role={custom ? 'dialog' : 'menu'} aria-label={content.title} style={{ '--lm-menu-radius': content.border_radius, '--lm-menu-border': content.outlined ? '1px solid #0002' : undefined, '--lm-menu-shadow': content.outlined ? 'none' : context.theme.shadows[content.elevation ? Number(content.elevation) : 8] }}>{custom ? <div class="lm-menu-custom-body">{content.body?.map(child => <Block content={child} context={context} />)}</div> : <ul class="menu w-full" role="presentation">{content.body?.map(child => <li role="none"><Block content={child} context={context} /></li>)}</ul>}</div>
 </div>
 <script>
@@ -34,6 +36,14 @@ const active = custom && JSON.stringify(content.body).includes(`"full_slug":"${c
    const trigger = root.querySelector<HTMLElement>('[data-menu-trigger]')!
    const panel = root.querySelector<HTMLElement>('[data-menu-panel]')!
    const controls = trigger.matches('button,a') ? [trigger] : Array.from(trigger.querySelectorAll<HTMLElement>('button,a'))
+   if (!controls.length) {
+    trigger.tabIndex = 0
+    trigger.setAttribute('role', 'button')
+    controls.push(trigger)
+    trigger.addEventListener('keydown', event => {
+     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); trigger.click() }
+    })
+   }
    controls.forEach(control => { control.setAttribute('aria-controls', panel.id); control.setAttribute('aria-expanded', 'false'); control.setAttribute('aria-haspopup', panel.getAttribute('role') || 'menu') })
    const position = () => {
     const rect = trigger.getBoundingClientRect()

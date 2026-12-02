@@ -9,6 +9,8 @@ function extend(menu, button) {
   const schema = menu.schema
   const tab = Object.values(schema).find(field => field.type === 'tab' && field.keys?.includes('class_names'))
   if (!tab || !schema.alignment?.options || !button) throw new Error('Unexpected navigation schema')
+  schema.trigger_classes ??= { type: 'text', display_name: 'Trigger CSS classes', description: 'Space-separated classes for the top navigation trigger.' }
+  if (!tab.keys.includes('trigger_classes')) tab.keys.push('trigger_classes')
   for (const key of styleKeys) {
     if (!button.schema[key]) throw new Error('Missing button style field ' + key)
     schema[key] ??= structuredClone(button.schema[key])

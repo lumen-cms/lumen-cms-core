@@ -3010,6 +3010,7 @@ export interface NavMenuStoryblok {
   styles_tablet?: StylesStoryblok[];
   styles_mobile?: StylesStoryblok[];
   styles_hover?: StylesStoryblok[];
+  trigger_classes?: string;
   component: "nav_menu";
   _uid: string;
   _editable?: string | undefined;

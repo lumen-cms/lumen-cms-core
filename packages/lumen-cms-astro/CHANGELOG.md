@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 — 2026-12-02
+
+- Support dedicated trigger classes, preserve custom title button styling and show expand/collapse indicators for custom titles. Headline triggers support keyboard activation.
+
 ## 2.2.0 — 2026-12-02
 
 - Keep navigation above the settings footer in Storyblok preview and close hover menus when leaving or switching triggers.
