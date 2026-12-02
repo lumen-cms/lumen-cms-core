@@ -2,6 +2,7 @@
 import { iconSvg } from '../lib/icons'
 interface Props { name?: string; url?: string; size?: string | number; class?: string }
 const { name, url, size, class: className } = Astro.props
-const svg = await iconSvg(name, url).catch(() => { console.warn(`Icon could not be loaded: ${name || 'custom icon'}`); return '' })
+const raster = !!url && (/\.(?:png|apng|jpe?g|jfif|gif|webp|avif|ico|bmp)(?:[?#]|$)/i.test(url) || /^data:image\/(?:png|jpeg|gif|webp|avif);/i.test(url))
+const svg = raster ? '' : await iconSvg(name, url).catch(() => { console.warn(`Icon could not be loaded: ${name || 'custom icon'}`); return '' })
 ---
-{svg && <span class:list={['lm-svg-icon', className]} aria-hidden="true" style={{ fontSize: size ? `${size}px` : undefined }} set:html={svg} />}
+{raster ? <img src={url} alt="" aria-hidden="true" class:list={['lm-svg-icon', className]} style={{ fontSize: size ? `${size}px` : undefined, objectFit: 'contain' }} /> : svg && <span class:list={['lm-svg-icon', className]} aria-hidden="true" style={{ fontSize: size ? `${size}px` : undefined }} set:html={svg} />}

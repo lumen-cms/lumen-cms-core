@@ -45,6 +45,13 @@ async function main() {
         if (edge === 'containerEnd') {
           assert.equal(await trigger.evaluate(el => el.matches('.fixture-trigger-class.custom-title-button') && getComputedStyle(el).paddingLeft === '11px'), true)
         }
+        const flag = header.locator('#menu-' + edge).locator('..').locator('.lm-menu-expand img')
+        if (edge === 'containerStart') {
+          assert.equal(await flag.evaluate(img => img.complete && img.naturalWidth > 0 && img.getBoundingClientRect().width <= 32), true)
+        } else {
+          assert.equal(await flag.count(), 0, 'Respect the indicator already supplied by the custom title button')
+          assert.equal(await trigger.locator('.MuiButton-endIcon').isVisible(), true)
+        }
         await trigger.hover()
         await panel.waitFor({ state: 'visible' })
         assert.equal(await header.locator('.lm-menu-open').count(), 1)

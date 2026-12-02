@@ -35,6 +35,10 @@ try {
  assert.doesNotMatch(custom, /script|onload|alert/)
  assert.equal(await iconSvg('plus', '//example.test/custom.svg'), custom)
  assert.equal(requests, 1, 'Custom SVG URLs retain the existing cache')
+ for (const contentType of ['image/png', 'application/octet-stream']) {
+  globalThis.fetch = async () => new Response(new Uint8Array([137,80,78,71,13,10,26,10,73,72,68,82]), { headers: { 'Content-Type': contentType } })
+  await assert.rejects(iconSvg(undefined, 'https://example.test/' + contentType + '.svg'), /Expected an SVG/)
+ }
  const manifest = JSON.parse(await readFile(join(root, 'packages/lumen-cms-astro/package.json'), 'utf8'))
  const legacy = await readFile(join(root, 'src/components/icon/LmIcon.tsx'), 'utf8')
  assert(legacy.includes(`@mdi/svg@${manifest.dependencies['@mdi/svg']}/svg/`), 'Next CDN icons must match the Astro package version')

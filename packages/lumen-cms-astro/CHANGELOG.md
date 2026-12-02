@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2 — 2026-12-02
+
+- Render custom raster menu icons as images and validate inline SVG assets before rendering. Fixes binary PNG text in the Planet language menu.
+
 ## 2.2.1 — 2026-12-02
 
 - Support dedicated trigger classes, preserve custom title button styling and show expand/collapse indicators for custom titles. Headline triggers support keyboard activation.

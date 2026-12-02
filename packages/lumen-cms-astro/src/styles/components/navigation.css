@@ -69,6 +69,7 @@
 }
 /* DaisyUI disables a focusable dropdown trigger while open. CMS triggers toggle on every click. */
 .dropdown.lm-menu > [data-menu-trigger][tabindex] { pointer-events: auto; }
+.lm-menu-open > [data-title-indicator] .MuiButton-endIcon { display: none; }
 [data-menu-panel][hidden] { display: none !important; }
 @layer utilities { .lm-menu-open .lm-menu-expand { display: none; }
  .lm-toolbar__has-feature :is(.lm-button, .lm-drawer-toggle, .lm-search-opener, [data-menu-trigger]):where(:not(.lm-menu-panel *, [data-custom-title] *)) { color: white; }
