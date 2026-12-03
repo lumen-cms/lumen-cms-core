@@ -27,6 +27,7 @@ function getSwiperProps(content: LmSwiperProps['content']) {
 
   const swiperProps: SwiperProps = {
     modules: [Scrollbar, A11y, Autoplay, Navigation, Pagination],
+    centerInsufficientSlides: content.center_insufficient_slides === true,
     freeMode: property?.includes('free_mode'),
     grabCursor: property?.includes('grab_cursor'),
     navigation: property?.includes('hide_arrows') ? false : { addIcons: false },
@@ -47,6 +48,11 @@ function getSwiperProps(content: LmSwiperProps['content']) {
     }
   }
   if (!content.effect || content.effect === 'fade') {
+    if (content.slides_per_view === 'auto') {
+      swiperProps.slidesPerView = 'auto'
+      swiperProps.spaceBetween = Number(content.space_between_slides || 0)
+      return swiperProps
+    }
     const [mobileSlides, tabletSlides, desktopSlides] = content.slides_per_view
       ? content.slides_per_view.split(',').map((i) => Number(i.trim()))
       : [1]

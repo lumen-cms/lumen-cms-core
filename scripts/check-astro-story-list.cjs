@@ -146,7 +146,7 @@ async function main() {
     for (const section of ['overview', 'description', 'accommodation', 'services', 'team']) assert.match(await detail.innerText(), new RegExp(`Travel ${section} fixture`))
     const gallery = detail.locator('#image-list')
     const containerWidth = await gallery.locator(':scope > .MuiContainer-root').evaluate(node => node.getBoundingClientRect().width)
-    assert(containerWidth <= 1440, `Gallery container exceeds its desktop limit at ${width}px`)
+    assert.equal(containerWidth, width, `Gallery should span the viewport at ${width}px`)
     await gallery.scrollIntoViewIfNeeded()
     await page.waitForFunction(() => document.querySelector('#image-list .swiper')?.swiper?.initialized)
     await gallery.locator('img').first().evaluate(image => image.decode())

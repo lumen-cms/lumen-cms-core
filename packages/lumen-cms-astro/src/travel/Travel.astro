@@ -35,7 +35,20 @@ const css = collectPageStyles([sections, teamHeading], context.theme)
  #travel-detail h3 { font-weight: 400; }
  #travel-detail h2 { text-align: left; font-size: 1rem; line-height: 1.5; font-weight: 600; }
  #travel-detail ul > li > p { margin: 0; }
- #travel-detail #image-list > .MuiContainer-root { max-width: 1440px; }
+ #travel-detail #image-list .swiper { --gallery-columns: 1; }
+@media (min-width: 600px) { #travel-detail #image-list .swiper { --gallery-columns: 2; } }
+@media (min-width: 900px) { #travel-detail #image-list .swiper { --gallery-columns: 4; } }
+@media (min-width: 1700px) { #travel-detail #image-list .swiper { --gallery-columns: 5; } }
+@media (min-width: 2100px) { #travel-detail #image-list .swiper { --gallery-columns: 6; } }
+#travel-detail #image-list .swiper-slide {
+    width: calc((100% + 20px) / var(--gallery-columns) - 20px);
+}
+@media (min-width: 2100px) { #travel-detail #image-list .swiper-slide { max-width: 420px; } }
+#travel-detail #image-list .swiper:not(.swiper-initialized) > .swiper-wrapper {
+    gap: 20px;
+    justify-content: safe center;
+}
+#travel-detail #image-list .swiper:not(.swiper-initialized) .swiper-slide { margin-inline-end: 0; }
  #travel-detail #image-list .lm-image img { display: block; aspect-ratio: 3 / 2; object-fit: cover; }
  .lm-travel-team { padding-bottom: 60px; }
  .lm-travel-team-card { padding: 32px; margin-top: 32px; border-radius: 12px; background: linear-gradient(126deg,rgba(250,247,246,0) 0%,rgba(255,111,0,.05) 100%); }
