@@ -2,6 +2,9 @@
     object-fit: cover;
 }
 
-#travel-detail .swiper img {
-    max-height: 100%;
+#travel-detail #image-list > .MuiContainer-root { max-width: 1440px; }
+
+#travel-detail #image-list .lm-image img {
+    display: block;
+    aspect-ratio: 3 / 2;
 }

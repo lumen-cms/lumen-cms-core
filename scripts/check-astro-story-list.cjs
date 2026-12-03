@@ -102,7 +102,7 @@ async function main() {
   await page.evaluate(() => { const url = new URL(location.href); url.searchParams.set('search__text', 'image'); history.replaceState({}, '', url); document.dispatchEvent(new CustomEvent('lumen:search-change')) })
   await page.waitForFunction(() => [...document.querySelectorAll('[data-story-list]')].every(node => node.getAttribute('aria-busy') === 'false' && node.querySelector('[data-story-results]')?.textContent?.includes('image')))
   await verifyProps()
-  for (const width of [375, 768, 1280, 1440]) {
+  for (const width of [375, 768, 1280, 1440, 1920, 2560]) {
    await page.setViewportSize({ width, height: 812 })
    for (const language of ['en', 'de']) {
     await page.goto(`http://127.0.0.1:${server.address().port}/__travel_${language}/index.html`)
@@ -145,15 +145,17 @@ async function main() {
     assert.ok(await detail.evaluate(node => node.scrollWidth <= node.clientWidth))
     for (const section of ['overview', 'description', 'accommodation', 'services', 'team']) assert.match(await detail.innerText(), new RegExp(`Travel ${section} fixture`))
     const gallery = detail.locator('#image-list')
+    const containerWidth = await gallery.locator(':scope > .MuiContainer-root').evaluate(node => node.getBoundingClientRect().width)
+    assert(containerWidth <= 1440, `Gallery container exceeds its desktop limit at ${width}px`)
     await gallery.scrollIntoViewIfNeeded()
     await page.waitForFunction(() => document.querySelector('#image-list .swiper')?.swiper?.initialized)
     await gallery.locator('img').first().evaluate(image => image.decode())
     const geometry = await gallery.locator('img').first().evaluate(image => {
-     const rect = image.getBoundingClientRect(), frame = image.closest('.lm-flex-row').getBoundingClientRect(), css = getComputedStyle(image)
+     const rect = image.getBoundingClientRect(), frame = image.closest('.swiper-slide').getBoundingClientRect(), css = getComputedStyle(image)
      return { width: rect.width, height: rect.height, frameWidth: frame.width, frameHeight: frame.height, bottom: rect.bottom, frameBottom: frame.bottom, fit: css.objectFit, radius: css.borderBottomLeftRadius }
     })
     assert(Math.abs(geometry.width - geometry.frameWidth) < 1, `Gallery must fill slide width: ${JSON.stringify(geometry)}`)
-    assert(Math.abs(geometry.height - Math.min(120, geometry.width * 500 / 800)) < 1, `Gallery image height at ${width}: ${JSON.stringify(geometry)}`)
+    assert(Math.abs(geometry.height - geometry.width * 2 / 3) < 1, `Gallery image height at ${width}: ${JSON.stringify(geometry)}`)
     assert(geometry.bottom <= geometry.frameBottom + 1, 'Gallery must not clip bottom image corners')
     assert.equal(geometry.fit, 'cover')
     assert.equal(geometry.radius, '8px')

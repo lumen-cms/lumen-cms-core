@@ -101,27 +101,11 @@ export function getTravelGalleryContent({ content }: Pick<TravelSectionProps, 'c
       component: 'swiper_item',
       body: [
         {
-          component: 'flex_row',
-          _uid: `wrap-${item.url_new}`,
-          column: true,
-          styles: [
-            {
-              component: 'styles',
-              _uid: `style-${item.url_new}`,
-              height: '200px',
-              border_radius: '10px',
-              'object-fit': 'cover'
-            }
-          ],
-          body: [
-            {
-              component: 'image',
-              _uid: item.url_new,
-              source: item.url_new,
-              border_radius: '8px'
-            } as ImageStoryblok
-          ]
-        }
+          component: 'image',
+          _uid: item.url_new,
+          source: item.url_new,
+          border_radius: '8px'
+        } as ImageStoryblok
       ]
     }))
   if (!swiperItems.length) return null
