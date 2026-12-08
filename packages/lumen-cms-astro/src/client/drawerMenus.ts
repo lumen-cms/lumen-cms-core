@@ -13,21 +13,18 @@ export function initializeDrawerMenus(drawer: HTMLDialogElement) {
  }
  const toggle = (menu: HTMLDetailsElement, open: boolean, animate: boolean) => {
   if (animate && open === expanded.has(menu)) return
-  const from = animate ? menu.getBoundingClientRect().height : 0
   if (open) expanded.add(menu)
   else expanded.delete(menu)
-  // Settle the previous transition before measuring the new intrinsic height.
-  settle(menu)
-  const panel = menu.querySelector<HTMLElement>(':scope > summary + div')!
+  const panel = menu.querySelector<HTMLElement>(':scope > .lm-drawer-menu-panel')!
   panel.inert = !open
-  if (!animate) return
-  const to = menu.getBoundingClientRect().height
-  if (from === to) return
+  if (!animate) { settle(menu); return }
+  const running = animations.get(menu)
+  if (running) { running.reverse(); return }
   menu.open = true
-  const animation = menu.animate([
-   { height: from + 'px', overflow: 'hidden' },
-   { height: to + 'px', overflow: 'hidden' }
-  ], { duration: 250, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' })
+  // A fractional track follows the intrinsic content size, including a nested
+  // menu changing height during the same transition.
+  const animation = panel.animate({ gridTemplateRows: open ? ['0fr', '1fr'] : ['1fr', '0fr'] },
+   { duration: 250, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' })
   animations.set(menu, animation)
   animation.onfinish = () => { if (animations.get(menu) === animation) settle(menu) }
  }

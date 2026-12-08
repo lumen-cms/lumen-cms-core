@@ -28,6 +28,6 @@ const items: StoryblokContent[] = content.component === 'nav_menu' ? (content.bo
     context={{ ...context, decorativeButtons: true, buttonLabel: content.title }}
    />) : <span>{content.title}</span>}
    <Icon name={content.icon?.name || 'chevron-down'} url={content.icon_custom?.[0]?.icon_url} />
-  </summary><div style={{ marginLeft: content.start_icon?.name ? '55px' : '20px' }}>{items.map(child => <DrawerItem content={child} context={context} openedPath={openedPath} />)}</div></details> :
+  </summary><div class="lm-drawer-menu-panel"><div style={{ marginLeft: content.start_icon?.name ? '55px' : '20px' }}>{items.map(child => <DrawerItem content={child} context={context} openedPath={openedPath} />)}</div></div></details> :
  content.component === 'nav_list' ? <div class="lm-drawer-list"><div class="lm-drawer-subheader">{content.header}</div>{content.body?.map(child => <DrawerItem content={child} context={context} openedPath={openedPath} />)}</div> :
  content.component !== 'list_search_autocomplete' && <Block content={content} context={context} />}

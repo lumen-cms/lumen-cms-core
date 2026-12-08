@@ -55,6 +55,8 @@
  .lm-drawer-link, .lm-drawer-menu > summary { display: flex; align-items: center; padding: 8px 16px; min-height: 48px; gap: 16px; color: inherit; text-decoration: none; cursor: pointer; list-style: none; }
  .lm-drawer-menu > summary::-webkit-details-marker { display: none; }
  .lm-drawer-menu > summary > :last-child { margin-left: auto; }
+ .lm-drawer-menu-panel { display: grid; }
+ .lm-drawer-menu-panel > div { min-height: 0; overflow: clip; }
  .lm-drawer-link:hover, .lm-drawer-link.Mui-selected { background: #0000000a; }
  .lm-drawer-subheader { padding: 0 16px; line-height: 48px; font-size: .875rem; font-weight: 500; opacity: .7; }
  @media(max-width:599.95px) { .lm-drawer-full-mobile { width: 100%; } }

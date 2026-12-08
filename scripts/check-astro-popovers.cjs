@@ -10,12 +10,13 @@ async function checkDrawerMotion(group, reduced) {
  const heights = await group.evaluate(async (menu, reduced) => {
   const height = () => menu.getBoundingClientRect().height
   const summary = menu.querySelector('summary')
+  const panel = summary.nextElementSibling
   const settle = () => new Promise(resolve => {
-   const frame = () => menu.getAnimations().length ? requestAnimationFrame(frame) : resolve()
+   const frame = () => panel.getAnimations().length ? requestAnimationFrame(frame) : resolve()
    frame()
   })
   const halfway = () => {
-   const animation = menu.getAnimations()[0]
+   const animation = panel.getAnimations()[0]
    animation.pause()
    animation.currentTime = 125
    return height()
@@ -23,7 +24,7 @@ async function checkDrawerMotion(group, reduced) {
   await settle()
   const full = height()
   summary.click()
-  if (reduced) return { immediate: !menu.open && !menu.getAnimations().length }
+  if (reduced) return { immediate: !menu.open && !panel.getAnimations().length }
   const closing = halfway()
   const visibleWhileClosing = menu.open
   summary.click()
@@ -35,7 +36,7 @@ async function checkDrawerMotion(group, reduced) {
   const closed = height()
   summary.click()
   const opening = halfway()
-  menu.getAnimations()[0].play()
+  panel.getAnimations()[0].play()
   await settle()
   return { closed, full, closing, opening, reversed, restored, final: height(), visibleWhileClosing }
  }, reduced)
