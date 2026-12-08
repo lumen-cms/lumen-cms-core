@@ -1,0 +1,12 @@
+<div id="galerie-breiten" class="viz-carousel viz-dotted-background" aria-label="Galerie auf einem 1920 Pixel breiten Bildschirm" data-previous-label="Zurück" data-next-label="Weiter">
+  <section data-variant="Ausgewogen" aria-label="Ausgewogen"><h3>1440 px Galerie · 333 × 222 px je Foto</h3><div class="viewport"><div class="strip" style="width:75%"><i></i><i></i><i></i><i></i></div></div></section>
+  <section data-variant="Kompakt" aria-label="Kompakt" hidden><h3>1280 px Galerie · 293 × 195 px je Foto</h3><div class="viewport"><div class="strip" style="width:66.667%"><i></i><i></i><i></i><i></i></div></div></section>
+  <section data-variant="Großzügig" aria-label="Großzügig" hidden><h3>1600 px Galerie · 373 × 249 px je Foto</h3><div class="viewport"><div class="strip" style="width:83.333%"><i></i><i></i><i></i><i></i></div></div></section>
+</div>
+<style>
+#galerie-breiten h3 {margin: 0 0 12px}
+#galerie-breiten .viewport {container-type:inline-size; background:white; padding-block:24px}
+#galerie-breiten .strip {box-sizing:border-box; margin:auto; padding-inline:1.25cqw; display:grid; grid-template-columns:repeat(4,1fr); gap:1.042cqw}
+#galerie-breiten i {aspect-ratio:3/2; border-radius:4px; background:#b9c9bc}
+#galerie-breiten i:nth-child(even) {background:#aec9d5}
+</style>

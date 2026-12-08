@@ -6,6 +6,85 @@ const { chromium } = require('playwright')
 const { buildSync } = require('esbuild')
 const editableScript = buildSync({ entryPoints: [path.resolve(__dirname, '../packages/lumen-cms-astro/src/client/storyblokEditable.ts')], bundle: true, write: false, format: 'iife', globalName: 'fixtureEditable' }).outputFiles[0].text
 
+async function checkDrawerMotion(group, reduced) {
+ const heights = await group.evaluate(async (menu, reduced) => {
+  const height = () => menu.getBoundingClientRect().height
+  const summary = menu.querySelector('summary')
+  const settle = () => new Promise(resolve => {
+   const frame = () => menu.getAnimations().length ? requestAnimationFrame(frame) : resolve()
+   frame()
+  })
+  const halfway = () => {
+   const animation = menu.getAnimations()[0]
+   animation.pause()
+   animation.currentTime = 125
+   return height()
+  }
+  await settle()
+  const full = height()
+  summary.click()
+  if (reduced) return { immediate: !menu.open && !menu.getAnimations().length }
+  const closing = halfway()
+  const visibleWhileClosing = menu.open
+  summary.click()
+  const reversed = height()
+  await settle()
+  const restored = height()
+  summary.click()
+  await settle()
+  const closed = height()
+  summary.click()
+  const opening = halfway()
+  menu.getAnimations()[0].play()
+  await settle()
+  return { closed, full, closing, opening, reversed, restored, final: height(), visibleWhileClosing }
+ }, reduced)
+ if (reduced) return assert(heights.immediate)
+ assert(heights.visibleWhileClosing)
+ for (const middle of [heights.opening, heights.closing]) assert(middle > heights.closed && middle < heights.full)
+ assert(Math.abs(heights.reversed - heights.closing) < 1, 'Reversal starts at the painted height')
+ assert.equal(heights.restored, heights.full)
+ assert.equal(heights.final, heights.full)
+}
+
+async function checkRouteMenus(page, base, mode) {
+ const drawer = page.locator('#lm-left-drawer')
+ const toggle = page.getByRole('button', { name: 'Drawer left toggle' })
+ const expectBranch = async (...ids) => {
+  await drawer.waitFor({ state: 'visible' })
+  await page.waitForFunction(expected => {
+   const open = document.querySelectorAll('#lm-left-drawer [data-drawer-menu][open]')
+   return JSON.stringify(Array.from(open, el => el.dataset.drawerMenu)) === JSON.stringify(expected)
+  }, ids)
+ }
+ const openMenu = id => drawer.locator(`[data-drawer-menu="${id}"] > summary`).click()
+ await page.setViewportSize({ width: 1280, height: 800 })
+ await page.goto(base + '/navigation-fixtures/' + mode + '-product/')
+ await toggle.click()
+ await expectBranch('Product')
+ await openMenu('Solutions')
+ await openMenu('Teams')
+ await expectBranch('Solutions', 'Teams')
+ await toggle.click()
+ await toggle.evaluate(el => el.click())
+ await expectBranch('Product')
+ await openMenu('Solutions')
+ await openMenu('Teams')
+ await drawer.getByRole('link', { name: 'Visit solutions' }).click()
+ await page.waitForURL('**/' + mode + '-solutions/')
+ await page.setViewportSize({ width: 375, height: 812 })
+ await toggle.click()
+ await expectBranch('Solutions', 'Teams')
+ for (const close of [() => page.keyboard.press('Escape'), () => page.mouse.click(370, 400)]) {
+  await openMenu('Resources')
+  await expectBranch('Resources')
+  await close()
+  await drawer.waitFor({ state: 'hidden' })
+  await toggle.click()
+  await expectBranch('Solutions', 'Teams')
+ }
+}
+
 async function checkNavigation(page, base) {
  for (const mode of ['published', 'preview']) {
   for (const reduced of [false, true]) {
@@ -60,6 +139,7 @@ async function checkNavigation(page, base) {
    assert.equal(await group.evaluate(el => !el.open && getComputedStyle(el).backgroundColor === 'rgb(255, 0, 0)'), true)
    await group.locator('summary').press('Enter')
    assert.equal(await group.evaluate(el => el.open && getComputedStyle(el).backgroundColor === 'rgb(255, 0, 0)'), true)
+   await checkDrawerMotion(group, reduced)
    assert.equal(await left.locator('[data-drawer-menu="Solutions"] summary :is(a,button,[data-lm-action])').count(), 0)
    assert.equal(await left.locator('[data-drawer-menu="Resources"] summary').innerText(), 'Resources')
    await toggle.click()
@@ -69,6 +149,7 @@ async function checkNavigation(page, base) {
     const el = document.querySelector('#lm-left-drawer')
     return el.open && !el.hasAttribute('data-offscreen') && getComputedStyle(el).transform === 'none'
    })
+   assert.equal(await left.locator('[data-drawer-menu][open]').count(), 0)
    await toggle.click()
    await left.waitFor({ state: 'hidden' })
    await page.setViewportSize({ width: 375, height: 812 })
@@ -84,6 +165,8 @@ async function checkNavigation(page, base) {
    await left.waitFor({ state: 'hidden' })
    assert.equal(await toggle.evaluate(el => el === document.activeElement), true)
   }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await checkRouteMenus(page, base, mode)
  }
  await page.emulateMedia({ reducedMotion: 'no-preference' })
 }

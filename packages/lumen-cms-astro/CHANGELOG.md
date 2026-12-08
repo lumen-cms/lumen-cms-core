@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.5 — 2026-12-08
+
+- Animate drawer submenus, keep one branch expanded, and restore the current page's branch when reopening the drawer.
+- Clip linked cards' hover feedback to the configured card shape, including squircle corners and custom hover radii.
+
 ## 2.2.3 — 2026-12-02
 
 - Render CMS titles and styles in drawer menus. Animate drawer entry, exit and toolbar menu switches, respecting reduced motion.

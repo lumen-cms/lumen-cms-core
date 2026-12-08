@@ -1,6 +1,7 @@
 ---
 import '../../styles/global.css'
 import Block from '../../components/Block.astro'
+import type { CardStoryblok } from 'lumen-cms-shared/core/typings/generated/components-schema'
 import type { RenderContext } from '../../lib/context'
 import { createCmsTheme, themeCss } from 'lumen-cms-shared/theme'
 export function getStaticPaths() { return process.env.LUMEN_SITE ? [] : [{ params: { fixture: 'asana' } }] }
@@ -9,6 +10,14 @@ const context = { theme, preview: false, page: { locale: 'en', slug: '/ui-regres
 const link = { linktype: 'url' as const, url: '#destination', fieldtype: 'multilink' as const, cached_url: '#destination', id: '' }
 const heading = (text: string) => ({ component: 'headline' as const, _uid: text, text, typography: 'body1' as const })
 const image = 'https://a.storyblok.com/f/123/800x400/fixture.jpg'
+const contourCards: CardStoryblok[] = ['linked', 'reference', 'square-hover'].map(id => ({
+ component: 'card', _uid: id, link: id === 'reference' ? undefined : link,
+ styles: [{ component: 'styles', _uid: id + '-style', width: '200px', height: '150px', border_radius: '40px',
+  border_width: '4', border_color: { rgba: 'rgb(255,255,255)' }, background_color: { rgba: 'rgb(220,230,240)' },
+  css_properties: [{ component: 'item_key_value', _uid: id + '-shape', key: 'corner-shape', value: 'squircle' }] }],
+ styles_hover: id === 'square-hover' ? [{ component: 'styles', _uid: 'square-style', border_radius: '0' }] : [],
+ body: [heading('Team Calendar & Events'), { component: 'button', _uid: id + '-action', label: 'View event', link: { ...link, url: '#inquiry', cached_url: '#inquiry' } }]
+}))
 ---
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><style is:inline set:html={themeCss(theme)} /></head>
@@ -36,6 +45,9 @@ const image = 'https://a.storyblok.com/f/123/800x400/fixture.jpg'
   </div>
   <div id="image-cards" style="width:300px;margin:30px">
    <Block context={context} content={{ component: 'card_list', _uid: 'image-only', image_ratio: '4x3', column_count: '1', column_count_tablet: '1', body: [{ component: 'card_list_item', _uid: 'sports-card', image, link }] }} />
+  </div>
+  <div id="card-contours" style="display:flex;flex-wrap:wrap;gap:12px;padding:12px;background:#456">
+   {contourCards.map(card => <div id={`contour-${card._uid}`}><Block context={context} content={card} /></div>)}
   </div>
   <div id="course-card" style="width:300px">
    <Block context={context} content={{ component: 'card', _uid: 'course-card', link, body_above_media: [{ component: 'button', _uid: 'course-above', label: 'Above media' }], body: [heading('Course'), { component: 'row', _uid: 'course-row', body: [{ component: 'column', _uid: 'course-column', body: [{ component: 'button', _uid: 'course-start', label: 'Get started', variant: 'raised' }] }] }], body_actions: [{ component: 'button', _uid: 'course-footer', label: 'Continue course' }, { component: 'button', _uid: 'course-action', label: 'Custom action', on_click_function: 'courseAction' }], body_on_hover: [{ component: 'button', _uid: 'course-hover', label: 'Hover course' }] }} />

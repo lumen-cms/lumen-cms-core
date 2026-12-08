@@ -20,7 +20,7 @@ const items: StoryblokContent[] = content.component === 'nav_menu' ? (content.bo
 ---
 {menuStyles?.css && !(Astro.locals as { cmsStylesInHead?: boolean }).cmsStylesInHead && <style is:inline set:html={menuStyles.css} />}
 {content.component === 'button' ? <Block content={content} context={{ ...context, drawerButton: true }} /> : isLink ? <CmsAnchor context={context} {...attrs} class:list={['lm-drawer-link', { 'Mui-selected': link?.cached_url && context.page.slug?.includes(`/${link.cached_url}`) }]}>{presentation.icon?.name && <Icon name={presentation.icon.name} />}<span>{label}</span></CmsAnchor> :
- content.component === 'nav_menu' ? <details data-drawer-menu={content._uid} class:list={['lm-drawer-menu', menuStyles?.className, content.class_names?.values]} open={openedPath.includes(content._uid)}>
+ content.component === 'nav_menu' ? <details data-drawer-menu={content._uid} data-route-open={openedPath.includes(content._uid) || undefined} class:list={['lm-drawer-menu', menuStyles?.className, content.class_names?.values]} open={openedPath.includes(content._uid)}>
   <summary class:list={[content.trigger_classes]}>
    {content.start_icon?.name && <Icon name={content.start_icon.name} />}
    {content.title_custom?.length ? content.title_custom.map(child => <Block

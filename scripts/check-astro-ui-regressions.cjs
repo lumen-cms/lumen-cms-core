@@ -3,6 +3,59 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const http = require('node:http')
 const { chromium } = require('playwright')
+const sharp = require('sharp')
+
+async function sampleContour(card) {
+ const { data, info } = await sharp(await card.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+ const pixel = (x, y) => {
+  const offset = (y * info.width + x) * info.channels
+  return Array.from(data.subarray(offset, offset + 3))
+ }
+ return { border: pixel(80, 2), interior: pixel(80, 12), corner: pixel(14, 12), tip: pixel(6, 6) }
+}
+
+async function checkCardContours(page) {
+ const linked = page.locator('#contour-linked .lm-card')
+ const reference = page.locator('#contour-reference .lm-card')
+ const square = page.locator('#contour-square-hover .lm-card')
+ await page.mouse.move(0, 0)
+ const before = await sampleContour(linked)
+ const referenceBefore = await sampleContour(reference)
+ for (const point of ['border', 'interior', 'corner']) assert.deepEqual(before[point], referenceBefore[point])
+ assert.deepEqual(before.corner, before.interior, 'Probe is inside the squircle but outside the extra rounded overlay')
+ assert.deepEqual(before.border, [255, 255, 255])
+ const hover = async card => {
+  await card.hover({ position: { x: 80, y: 12 } })
+  await page.waitForFunction(id => {
+   const link = document.querySelector('#' + id + ' .lm-card-cover-link')
+   return getComputedStyle(link, '::after').opacity === '0.04'
+  }, await card.locator('..').getAttribute('id'))
+  return sampleContour(card)
+ }
+ const hovered = await hover(linked)
+ assert.notDeepEqual(hovered.interior, before.interior)
+ assert.deepEqual(hovered.corner, hovered.interior, 'Cover-link hover must paint up to the squircle border')
+ assert.deepEqual(hovered.border, before.border)
+ await reference.hover({ position: { x: 80, y: 12 } })
+ const referenceHover = await sampleContour(reference)
+ for (const point of ['border', 'interior', 'corner']) assert.deepEqual(referenceHover[point], referenceBefore[point])
+ const squared = await hover(square)
+ assert.notDeepEqual(squared.tip, before.tip)
+ assert.deepEqual(squared.tip, squared.interior, 'Authored square hover corners must fill to the inner border')
+ assert.deepEqual(squared.border, before.border)
+
+ const action = linked.getByRole('link', { name: 'View event' })
+ const cover = linked.locator('.lm-card-cover-link')
+ await action.focus()
+ await page.keyboard.press('Shift+Tab')
+ assert(await cover.evaluate(el => el.matches(':focus-visible')))
+ await page.waitForFunction(() => getComputedStyle(document.activeElement, '::after').opacity === '0.12')
+ await page.keyboard.press('Enter')
+ await page.waitForURL('**/#destination')
+ await action.click()
+ await page.waitForURL('**/#inquiry')
+ await page.evaluate(() => history.replaceState(null, '', location.pathname))
+}
 
 async function main() {
  const root = path.resolve(__dirname, '../packages/lumen-cms-astro/dist/fixture')
@@ -34,7 +87,10 @@ async function main() {
    }
    assert.equal((await page.locator('#empty-preview-arrays').innerText()).replace(/\s+/g, ''), 'PreviewcardPreviewtestimonial')
    const language = page.getByRole('link', { name: 'Deutsch', exact: true })
-   assert.equal(await language.evaluate(el => getComputedStyle(el).color), 'rgba(0, 0, 0, 0.87)')
+   // An authored panel color wins; without it the light panel supplies its own contrast.
+   assert.equal(await language.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)')
+   await page.locator('#language [data-menu-panel]').evaluate(el => el.classList.remove('text-white'))
+   await page.waitForFunction(el => getComputedStyle(el).color === 'rgba(0, 0, 0, 0.87)', await language.elementHandle())
    await page.getByRole('button', { name: 'Languages', exact: true }).click()
    const button = page.getByRole('link', { name: 'Primary text', exact: true })
    const color = await button.evaluate(el => getComputedStyle(el).color)
@@ -70,6 +126,7 @@ async function main() {
     await page.evaluate(() => history.replaceState(null, '', location.pathname))
    }
    await page.emulateMedia({ reducedMotion: 'no-preference' })
+   await checkCardContours(page)
    assert.equal(await page.locator('#image-cards .lm-card-content').count(), 0)
    const ratio = await page.locator('#image-cards .lm-card').evaluate(el => { const r = el.getBoundingClientRect(); return r.width / r.height })
    assert(Math.abs(ratio - 4 / 3) < .01, `Image-only card ratio: ${ratio}`)

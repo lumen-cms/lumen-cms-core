@@ -7,8 +7,11 @@ import Block from '../../components/Block.astro'
 import Drawers from '../../components/Drawers.astro'
 
 export function getStaticPaths() {
- return process.env.LUMEN_SITE ? [] : ['preview', 'published'].map(mode => ({ params: { mode } }))
+ return process.env.LUMEN_SITE ? [] : ['preview', 'published'].flatMap(mode =>
+  ['', '-product', '-solutions'].map(suffix => ({ params: { mode: mode + suffix }, props: { mode } })))
 }
+const { mode } = Astro.props
+const destination = (branch: string) => `/navigation-fixtures/${mode}-${branch}/`
 const theme = createCmsTheme()
 const menus: NavMenuStoryblok[] = ['Product', 'Solutions', 'Resources'].map((title, index) => ({
  component: 'nav_menu', _uid: title, title, open_on_hover: index !== 2,
@@ -21,8 +24,19 @@ const menus: NavMenuStoryblok[] = ['Product', 'Solutions', 'Resources'].map((tit
   link: { fieldtype: 'multilink', linktype: 'url', id: '', cached_url: '#target', url: '#target' }
  }))
 }))
-const context: RenderContext = { theme, preview: Astro.params.mode === 'preview', page: {
- locale: 'en', slug: '/navigation', settings: { component: 'global', theme_base: 'base', _uid: 'settings', drawer_variant: 'persistent', drawer_body: menus },
+const drawerLink = (branch: string) => ({
+ component: 'nav_menu_item' as const, _uid: 'visit-' + branch, label: 'Visit ' + branch,
+ link: { fieldtype: 'multilink' as const, linktype: 'url' as const, id: '', cached_url: destination(branch), url: destination(branch) }
+})
+const drawerMenus: NavMenuStoryblok[] = [
+ { ...menus[0], body: [drawerLink('product')] },
+ { ...menus[1], body: [...(menus[1].body || []), { component: 'row', _uid: 'row', body: [{ component: 'column', _uid: 'column', body: [
+  { component: 'nav_menu', _uid: 'Teams', title: 'Teams', body: [drawerLink('solutions')] }
+ ] }] }] },
+ menus[2]
+]
+const context: RenderContext = { theme, preview: mode === 'preview', page: {
+ locale: 'en', slug: `/navigation-fixtures/${Astro.params.mode}/`, settings: { component: 'global', theme_base: 'base', _uid: 'settings', drawer_variant: 'persistent', drawer_body: drawerMenus },
  page: { component: 'page', _uid: 'page', right_body: [{ component: 'headline', _uid: 'right', text: 'Page navigation' }] }
 } }
 ---

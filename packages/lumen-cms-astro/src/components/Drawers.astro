@@ -35,6 +35,7 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
 </div>
 <script>
  import { onUnmount } from '../client/lifecycle'
+ import { initializeDrawerMenus } from '../client/drawerMenus'
  function setupDrawers() {
   const root = document.querySelector<HTMLElement>('[data-lm-drawers]')
   if (!root || root.dataset.initialized) return
@@ -43,6 +44,7 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
   const leftDesktop = matchMedia(`(min-width:${root.dataset.leftBreakpoint}px)`)
   const rightDesktop = matchMedia(`(min-width:${root.dataset.rightBreakpoint}px)`)
   const left = root.querySelector<HTMLDialogElement>('#lm-left-drawer')!
+  const restoreRouteMenus = initializeDrawerMenus(left)
   const right = root.querySelector<HTMLDialogElement>('#lm-right-drawer')
   const triggers = Array.from(document.querySelectorAll<HTMLElement>('[data-drawer-trigger]'))
   const variant = () => (mobile.matches ? root.dataset.mobileVariant : root.dataset.desktopVariant) || 'temporary'
@@ -80,9 +82,10 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
   const render = () => {
    root.dataset.leftRequested = String(leftRequested)
    root.dataset.rightRequested = String(rightRequested)
-   apply(left, variant() === 'permanent' || leftRequested, variant() === 'temporary')
-   if (right) apply(right, rightDesktop.matches || rightRequested, !rightDesktop.matches)
    const leftOpen = variant() === 'permanent' || leftRequested
+   if (initialized && leftOpen && (!left.open || left.hasAttribute('data-offscreen'))) restoreRouteMenus()
+   apply(left, leftOpen, variant() === 'temporary')
+   if (right) apply(right, rightDesktop.matches || rightRequested, !rightDesktop.matches)
    const shift = variant() !== 'temporary' && leftOpen && leftDesktop.matches
    document.body.style.setProperty('--lm-left-shift', shift ? root.style.getPropertyValue('--lm-left-width') : '0px')
    document.body.style.setProperty('--lm-header-left-shift', shift && root.dataset.belowToolbar !== 'true' ? root.style.getPropertyValue('--lm-left-width') : '0px')

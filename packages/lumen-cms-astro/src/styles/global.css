@@ -206,7 +206,8 @@
  @media (hover:hover) { .lm-card-link:is(a,button):hover::after, :where(.lm-card:has(.lm-card-cover-link):hover) > .lm-card-cover-link::after { opacity: .04; } }
  .lm-card-link:is(a,button):focus-visible::after, .lm-card-cover-link:focus-visible::after { opacity: .12; }
  .lm-card-link:is(a,button):active::after, .lm-card-cover-link:active::after { opacity: .16; }
- .lm-card > .lm-card-cover-link { position: absolute; inset: 0; z-index: 1; color: inherit; border-radius: inherit; }
+ /* The card clips the whole hit area to the CMS border and corner shape. */
+ .lm-card > .lm-card-cover-link { position: absolute; inset: 0; z-index: 1; color: inherit; border-radius: 0; }
  .lm-card-linked-content { display: contents; }
  .lm-card-linked-content :is(a,button,input,select,textarea,summary,[tabindex]) { position: relative; z-index: 2; }
  .lm-card-cover-link ~ .lm-card-linked-content .lm-main__hover { pointer-events: none; }
