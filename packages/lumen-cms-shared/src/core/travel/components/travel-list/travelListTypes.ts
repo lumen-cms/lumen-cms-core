@@ -7,6 +7,7 @@ type CountryCityAggregate = {
   travels_aggregate: Aggregate
 }
 export type OptionItem = {
+  key?: string
   id: number
   title: string
   title_de: string

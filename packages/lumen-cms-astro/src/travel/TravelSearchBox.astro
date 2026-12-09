@@ -30,10 +30,12 @@ const selects = [{ name: 'travelType', key: 'travel_type', label: labels.travel_
  .lm-travel-clear { position: absolute; right: 28px; top: 50%; transform: translateY(-50%); z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: .6; cursor: pointer; transition: background-color .15s, opacity .15s; }
  .lm-travel-clear:hover { background: #8882; opacity: 1; }
  .lm-travel-clear:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; opacity: 1; }
- summary span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ summary [data-selection-label] { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
  .lm-travel-options { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 100%; max-width: 100%; box-sizing: border-box; max-height: 300px; overflow: auto; background: var(--color-base-100, white); color: var(--color-base-content, #222); border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 4px 16px #0002; padding: 6px; }
  .lm-travel-options :global(label) { display: flex; align-items: center; gap: 10px; padding: 8px; cursor: pointer; }
  .lm-travel-options :global(label > span) { min-width: 0; overflow-wrap: anywhere; }
+ [data-selection-label] :global(.lm-country-flag) { margin-inline-end: 6px; vertical-align: middle; }
+ .lm-travel-options :global(.lm-country-flag) { flex-shrink: 0; }
  .lm-travel-options :global(label:hover) { background: #8882; }
  .lm-travel-options :global([data-option-count]) { opacity: .6; }
  .lm-travel-options :global([data-empty-options]) { padding: 8px; margin: 0; }
@@ -46,7 +48,14 @@ const selects = [{ name: 'travelType', key: 'travel_type', label: labels.travel_
  import { travelFacetCounts, type TravelTaxonomy } from 'lumen-cms-shared/travelFacets'
  import type { AllTravelsQuery } from 'lumen-cms-shared/core/travel/typings/generated/hasura-schema'
  import { getTravelState, updateTravelState } from './state'
+ import { destinationFlagCode } from './destinationFlagCode'
  import { onUnmount } from '../client/lifecycle'
+ function flagIcon(code: string) {
+  const icon = document.createElement('span')
+  icon.className = `fi fi-${code} lm-country-flag`
+  icon.setAttribute('aria-hidden', 'true')
+  return icon
+ }
  function initializeTravelSearch() {
   document.querySelectorAll<HTMLElement>('[data-lm-travel-search]').forEach(root => {
    if (root.dataset.initialized) return
@@ -76,9 +85,18 @@ const selects = [{ name: 'travelType', key: 'travel_type', label: labels.travel_
      })
      const empty = field.querySelector<HTMLElement>('[data-empty-options]')
      if (empty) empty.hidden = checks.some(check => !check.closest('label')!.hidden)
-     const titles = new Map(checks.map(check => [check.value, check.dataset.title]))
-     const names = values.map(value => titles.get(value) || value)
-     field.querySelector<HTMLElement>('[data-selection-label]')!.textContent = names.length > 2 ? `${names.length} ${german ? 'ausgewählt' : 'selected'}` : names.join(', ') || (german ? 'Wählen…' : 'Choose…')
+     const summary = field.querySelector<HTMLElement>('[data-selection-label]')!
+     if (values.length === 0 || values.length > 2) {
+      summary.textContent = values.length ? `${values.length} ${german ? 'ausgewählt' : 'selected'}` : (german ? 'Wählen…' : 'Choose…')
+     } else {
+      summary.replaceChildren()
+      for (const [index, value] of values.entries()) {
+       const check = checks.find(item => item.value === value)
+       if (index) summary.append(', ')
+       if (check?.dataset.flag) summary.append(flagIcon(check.dataset.flag))
+       summary.append(check?.dataset.title || value)
+      }
+     }
      root.querySelector<HTMLButtonElement>(`[data-clear="${field.dataset.taxonomy}"]`)!.hidden = !values.length
     }
    }
@@ -101,7 +119,13 @@ const selects = [{ name: 'travelType', key: 'travel_type', label: labels.travel_
        count.dataset.optionCount = ''
        const title = document.createElement('span')
        title.append(document.createTextNode(check.dataset.title), count)
-       label.append(check, title)
+       label.append(check)
+       const flag = field.dataset.taxonomy === 'country' && destinationFlagCode(option.key)
+       if (flag) {
+        check.dataset.flag = flag
+        label.append(flagIcon(flag))
+       }
+       label.append(title)
        options.append(label)
       }
       const empty = document.createElement('p')

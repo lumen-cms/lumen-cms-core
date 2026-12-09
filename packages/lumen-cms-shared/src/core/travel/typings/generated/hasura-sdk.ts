@@ -12,7 +12,7 @@ export type AllCategoriesQueryVariables = Exact<{
 }>;
 
 
-export type AllCategoriesQuery = { travel_type: Array<{ id: number, title: string, title_de: string, mn_travel_travel_types_aggregate: { aggregate: { count: number | null } | null } }>, city: Array<{ id: number, title: string, title_de: string, travels_aggregate: { aggregate: { count: number | null } | null } }>, country: Array<{ id: number, title: string, title_de: string, cities: Array<{ travels_aggregate: { aggregate: { count: number | null } | null } }> }>, branch: Array<{ id: number, title: string, title_de: string, mn_travel_branches_aggregate: { aggregate: { count: number | null } | null } }> };
+export type AllCategoriesQuery = { travel_type: Array<{ id: number, title: string, title_de: string, mn_travel_travel_types_aggregate: { aggregate: { count: number | null } | null } }>, city: Array<{ id: number, title: string, title_de: string, travels_aggregate: { aggregate: { count: number | null } | null } }>, country: Array<{ id: number, key: string, title: string, title_de: string, cities: Array<{ travels_aggregate: { aggregate: { count: number | null } | null } }> }>, branch: Array<{ id: number, title: string, title_de: string, mn_travel_branches_aggregate: { aggregate: { count: number | null } | null } }> };
 
 export type AllTravelsQueryVariables = Exact<{
   locale: Types.Enum_Language_Enum;
@@ -53,6 +53,7 @@ export const AllCategoriesDocument = gql`
   }
   country(where: {cities: {travels: $travelFilter}}) {
     id
+    key
     title
     title_de
     cities {
