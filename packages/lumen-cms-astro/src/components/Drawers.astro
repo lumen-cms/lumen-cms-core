@@ -2,7 +2,6 @@
 import DialogInitialFocus from './DialogInitialFocus.astro'
 import type { StoryblokContent } from 'lumen-cms-shared/core/typings/storyblok-registry'
 import type { RenderContext } from '../lib/context'
-import { getUidsOfSlug } from 'lumen-cms-shared/core/components/layout/drawer/getUidsOfSlug'
 import { generateBackgroundStyles, backgroundShadowClass } from 'lumen-cms-shared/background'
 import DrawerItem from './DrawerItem.astro'
 import Background from './Background.astro'
@@ -16,7 +15,6 @@ const below = settings.drawer_below_toolbar || settings.drawer_below_toolbar_xs
 const background = settings.drawer_background?.[0]
 let items: StoryblokContent[] = settings.drawer_body?.length ? settings.drawer_body : settings.toolbar || []
 if (!settings.drawer_body?.length && settings.multi_toolbar?.length) items = settings.multi_toolbar.flatMap(row => row.body?.flatMap(section => section.body?.filter(item => ['toolbar_search', 'button', 'nav_menu'].includes(item.component)) || []) || [])
-const openedPath = getUidsOfSlug(items, context.page.slug)
 const breakpoints = { xs: 0, sm: 600, md: 900, lg: 1280, xl: 1920 }
 const system = settings.multi_toolbar?.[0]
 const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
@@ -28,7 +26,7 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
   <div class="lm-drawer-content">
    {below && <div class="lm-content-space" />}
    {!settings.drawer_body?.length && !below && <div class="lm-drawer-brand"><ToolbarLogo preload={false} quality={75} context={{ ...context, page: { ...context.page, settings: { ...settings, toolbar_main_height: undefined, website_logo_xs: undefined, website_logo_invert: undefined, website_logo_invert_xs: undefined } } }} />{settings.website_slogan}</div>}
-   {items.map(item => <DrawerItem content={item} context={context} openedPath={openedPath} />)}
+   {items.map(item => <DrawerItem content={item} context={context} />)}
   </div>
  </dialog>
  {!!page?.right_body?.length && <dialog id="lm-right-drawer" aria-label="Page navigation" class="lm-drawer lm-right-drawer"><DialogInitialFocus /><div class="lm-content-space" />{page.right_body.map(child => <Block content={child} context={context} />)}</dialog>}
@@ -44,7 +42,7 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
   const leftDesktop = matchMedia(`(min-width:${root.dataset.leftBreakpoint}px)`)
   const rightDesktop = matchMedia(`(min-width:${root.dataset.rightBreakpoint}px)`)
   const left = root.querySelector<HTMLDialogElement>('#lm-left-drawer')!
-  const restoreRouteMenus = initializeDrawerMenus(left)
+  const collapseMenus = initializeDrawerMenus(left)
   const right = root.querySelector<HTMLDialogElement>('#lm-right-drawer')
   const triggers = Array.from(document.querySelectorAll<HTMLElement>('[data-drawer-trigger]'))
   const variant = () => (mobile.matches ? root.dataset.mobileVariant : root.dataset.desktopVariant) || 'temporary'
@@ -83,7 +81,7 @@ const systemHeight = system?.is_system_bar ? Number(system.height || 40) : 0
    root.dataset.leftRequested = String(leftRequested)
    root.dataset.rightRequested = String(rightRequested)
    const leftOpen = variant() === 'permanent' || leftRequested
-   if (initialized && leftOpen && (!left.open || left.hasAttribute('data-offscreen'))) restoreRouteMenus()
+   if (initialized && leftOpen && (!left.open || left.hasAttribute('data-offscreen'))) collapseMenus()
    apply(left, leftOpen, variant() === 'temporary')
    if (right) apply(right, rightDesktop.matches || rightRequested, !rightDesktop.matches)
    const shift = variant() !== 'temporary' && leftOpen && leftDesktop.matches

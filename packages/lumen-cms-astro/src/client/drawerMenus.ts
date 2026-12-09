@@ -51,6 +51,6 @@ export function initializeDrawerMenus(drawer: HTMLDialogElement) {
   drawer.removeEventListener('click', click)
  })
  return () => {
-  for (const menu of menus) toggle(menu, menu.hasAttribute('data-route-open'), false)
+  for (const menu of menus) toggle(menu, false, false)
  }
 }

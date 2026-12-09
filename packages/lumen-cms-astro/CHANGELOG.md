@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.6 — 2026-12-09
+
+- Start drawer navigation menus collapsed on page load and whenever the drawer reopens.
+- Show country flags in TripFinder destination filters.
+
 ## 2.2.5 — 2026-12-08
 
 - Animate drawer submenus, keep one branch expanded, and restore the current page's branch when reopening the drawer.

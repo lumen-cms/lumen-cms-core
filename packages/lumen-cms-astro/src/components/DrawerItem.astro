@@ -8,8 +8,8 @@ import { blockStyles } from '../lib/blockStyles'
 import Block from './Block.astro'
 import DrawerItem from './DrawerItem.astro'
 import Icon from './Icon.astro'
-interface Props { content: StoryblokContent; context: RenderContext; openedPath: string[] }
-const { content, context, openedPath } = Astro.props
+interface Props { content: StoryblokContent; context: RenderContext }
+const { content, context } = Astro.props
 const isLink = content.component === 'nav_menu_item' || content.component === 'nav_item'
 const presentation = content as Pick<ButtonStoryblok, 'icon' | 'open_external'>
 const link = isLink ? content.link as LinkType : undefined
@@ -20,7 +20,7 @@ const items: StoryblokContent[] = content.component === 'nav_menu' ? (content.bo
 ---
 {menuStyles?.css && !(Astro.locals as { cmsStylesInHead?: boolean }).cmsStylesInHead && <style is:inline set:html={menuStyles.css} />}
 {content.component === 'button' ? <Block content={content} context={{ ...context, drawerButton: true }} /> : isLink ? <CmsAnchor context={context} {...attrs} class:list={['lm-drawer-link', { 'Mui-selected': link?.cached_url && context.page.slug?.includes(`/${link.cached_url}`) }]}>{presentation.icon?.name && <Icon name={presentation.icon.name} />}<span>{label}</span></CmsAnchor> :
- content.component === 'nav_menu' ? <details data-drawer-menu={content._uid} data-route-open={openedPath.includes(content._uid) || undefined} class:list={['lm-drawer-menu', menuStyles?.className, content.class_names?.values]} open={openedPath.includes(content._uid)}>
+ content.component === 'nav_menu' ? <details data-drawer-menu={content._uid} class:list={['lm-drawer-menu', menuStyles?.className, content.class_names?.values]}>
   <summary class:list={[content.trigger_classes]}>
    {content.start_icon?.name && <Icon name={content.start_icon.name} />}
    {content.title_custom?.length ? content.title_custom.map(child => <Block
@@ -28,6 +28,6 @@ const items: StoryblokContent[] = content.component === 'nav_menu' ? (content.bo
     context={{ ...context, decorativeButtons: true, buttonLabel: content.title }}
    />) : <span>{content.title}</span>}
    <Icon name={content.icon?.name || 'chevron-down'} url={content.icon_custom?.[0]?.icon_url} />
-  </summary><div class="lm-drawer-menu-panel"><div style={{ marginLeft: content.start_icon?.name ? '55px' : '20px' }}>{items.map(child => <DrawerItem content={child} context={context} openedPath={openedPath} />)}</div></div></details> :
- content.component === 'nav_list' ? <div class="lm-drawer-list"><div class="lm-drawer-subheader">{content.header}</div>{content.body?.map(child => <DrawerItem content={child} context={context} openedPath={openedPath} />)}</div> :
+  </summary><div class="lm-drawer-menu-panel"><div style={{ marginLeft: content.start_icon?.name ? '55px' : '20px' }}>{items.map(child => <DrawerItem content={child} context={context} />)}</div></div></details> :
+ content.component === 'nav_list' ? <div class="lm-drawer-list"><div class="lm-drawer-subheader">{content.header}</div>{content.body?.map(child => <DrawerItem content={child} context={context} />)}</div> :
  content.component !== 'list_search_autocomplete' && <Block content={content} context={context} />}

@@ -62,27 +62,32 @@ async function checkRouteMenus(page, base, mode) {
  await page.setViewportSize({ width: 1280, height: 800 })
  await page.goto(base + '/navigation-fixtures/' + mode + '-product/')
  await toggle.click()
- await expectBranch('Product')
+ await expectBranch()
+ await openMenu('Product')
  await openMenu('Solutions')
  await openMenu('Teams')
  await expectBranch('Solutions', 'Teams')
- await toggle.click()
- await toggle.evaluate(el => el.click())
- await expectBranch('Product')
+ // Reopen before the new section's expansion can finish.
+ await toggle.evaluate(button => {
+  document.querySelector('#lm-left-drawer [data-drawer-menu="Resources"] > summary').click()
+  button.click()
+  button.click()
+ })
+ await expectBranch()
  await openMenu('Solutions')
  await openMenu('Teams')
  await drawer.getByRole('link', { name: 'Visit solutions' }).click()
  await page.waitForURL('**/' + mode + '-solutions/')
  await page.setViewportSize({ width: 375, height: 812 })
  await toggle.click()
- await expectBranch('Solutions', 'Teams')
+ await expectBranch()
  for (const close of [() => page.keyboard.press('Escape'), () => page.mouse.click(370, 400)]) {
   await openMenu('Resources')
   await expectBranch('Resources')
   await close()
   await drawer.waitFor({ state: 'hidden' })
   await toggle.click()
-  await expectBranch('Solutions', 'Teams')
+  await expectBranch()
  }
 }
 
@@ -165,9 +170,8 @@ async function checkNavigation(page, base) {
    await page.mouse.click(370, 400)
    await left.waitFor({ state: 'hidden' })
    assert.equal(await toggle.evaluate(el => el === document.activeElement), true)
+   await checkRouteMenus(page, base, mode)
   }
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await checkRouteMenus(page, base, mode)
  }
  await page.emulateMedia({ reducedMotion: 'no-preference' })
 }
