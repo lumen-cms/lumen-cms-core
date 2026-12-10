@@ -33,3 +33,12 @@ it('isolates translated inventories and retries failed delivery instead of cachi
  expect(fetchStories).toHaveBeenCalledTimes(3)
  expect(fetchStories.mock.calls.at(-1)?.[0].language).toBe('en')
 })
+
+it('loads the translated inventory when a domain serves a non-default CMS language at its root', async () => {
+ vi.stubEnv('PUBLIC_ENABLE_LOCALE_SUFFIX', 'true')
+ try {
+  fetchStories.mockResolvedValue([{ uuid: 'item', full_slug: 'buy-ebook' }])
+  expect(await publishedRouteStories(['en'], true)).toEqual([{ uuid: 'item', full_slug: 'buy-ebook', locale: 'en' }])
+  expect(fetchStories.mock.calls[0][0].language).toBe('en')
+ } finally { vi.unstubAllEnvs() }
+})
