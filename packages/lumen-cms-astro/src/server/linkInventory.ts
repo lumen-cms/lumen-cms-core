@@ -30,6 +30,6 @@ export async function publishedLinkIndex(language?: string): Promise<Record<stri
 export async function publishedRouteStories(locales: readonly string[], fieldLevelTranslation: boolean) {
  if (!fieldLevelTranslation) return publishedLinkStories()
  return (await Promise.all(locales.map(async (locale, index) =>
-  (await publishedLinkStories(index === 0 ? undefined : locale)).map(story => ({ ...story, locale }))
+  (await publishedLinkStories(index === 0 && !process.env.PUBLIC_ENABLE_LOCALE_SUFFIX ? undefined : locale)).map(story => ({ ...story, locale }))
  ))).flat()
 }
