@@ -18,7 +18,11 @@ it('shares the published inventory across route enumeration and UUID lookup', as
  expect(stories[0].full_slug).toBe('renamed')
  expect(index).toEqual({ id: 'renamed' })
  expect(fetchStories).toHaveBeenCalledOnce()
- expect(fetchStories).toHaveBeenCalledWith({ version: 'published', filter_query: { component: { in: 'page,news,event' } } })
+ const excluded = fetchStories.mock.calls[0][0].excluding_fields.split(',')
+ expect(excluded).toContain('body')
+ expect(excluded).not.toContain('meta_description')
+ expect(excluded).not.toContain('meta_title')
+ expect(fetchStories).toHaveBeenCalledWith({ excluding_fields: expect.any(String), version: 'published', filter_query: { component: { in: 'page,news,event' } } })
 })
 it('isolates translated inventories and retries failed delivery instead of caching a false empty result', async () => {
  fetchStories.mockRejectedValueOnce(new Error('offline'))

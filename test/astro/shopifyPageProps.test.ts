@@ -143,7 +143,7 @@ it('exposes published non-sample and noindex pages during development', async ()
   expect(routes.map(route => route.params.slug)).toContain('thank-you')
   expect(routes.map(route => route.params.slug)).toContain('news/article')
   expect(routes.map(route => route.params.slug)).toContain('events/workshop')
-  expect(mocks.inventory).toHaveBeenCalledWith({ version: 'published', filter_query: { component: { in: 'page,news,event' } } })
+  expect(mocks.inventory).toHaveBeenCalledWith(expect.objectContaining({ version: 'published', filter_query: { component: { in: 'page,news,event' } } }))
  } finally { vi.unstubAllEnvs() }
 })
 it('keeps sample static builds limited to the requested routes', async () => {
