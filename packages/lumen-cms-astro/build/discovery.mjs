@@ -12,6 +12,11 @@ export function discovery({ preview }) {
      prerender: !preview,
     })
     injectRoute({
+     pattern: '/llms.txt',
+     entrypoint: fileURLToPath(new URL('../src/server/llms.ts', import.meta.url)),
+     prerender: !preview,
+    })
+    injectRoute({
      pattern: '/robots.txt',
      entrypoint: fileURLToPath(new URL('../src/server/robots.ts', import.meta.url)),
      prerender: !preview,

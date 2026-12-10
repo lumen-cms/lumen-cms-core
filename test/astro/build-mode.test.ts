@@ -6,6 +6,12 @@ it.each(['public', 'preview'])('selects %s rendering and embeds the mode for ser
  vi.stubEnv('LUMEN_BUILD_MODE', mode)
  vi.stubEnv('LUMEN_SAMPLE_ROUTES', '')
  const config = defineLumenConfig({ site: 'https://example.test', locales: ['en', 'de'] })
+ const discovery = config.integrations.find(integration => integration.name === 'lumen-discovery')
+ const injectRoute = vi.fn()
+ discovery.hooks['astro:config:setup']({ injectRoute, addMiddleware: vi.fn() })
+ expect(injectRoute).toHaveBeenCalledWith({
+  pattern: '/llms.txt', entrypoint: expect.stringMatching(/llms\.ts$/), prerender: mode === 'public',
+ })
  expect(config.output).toBe(mode === 'public' ? 'static' : 'server')
  expect(config.vite.define['process.env.LUMEN_BUILD_MODE']).toBe(JSON.stringify(mode))
  if (mode === 'public') {

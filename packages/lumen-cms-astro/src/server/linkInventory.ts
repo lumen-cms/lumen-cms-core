@@ -1,14 +1,21 @@
+import { excludingFieldsForLists } from 'lumen-cms-shared/core/utils/universal/storyblokParamsHelper'
 import { getAllStoriesOfProject } from 'lumen-cms-shared/core/utils/initial-props/storyblokPagesConfig'
 
 // Server-only, one delivery request (including pagination) per language/build.
 // Draft previews use Storyblok's resolved links instead of this published snapshot.
+const discoveryExcludedFields = excludingFieldsForLists.split(',').filter(field => !['meta_title', 'meta_description'].includes(field)).join(',')
 const inventories = new Map<string, ReturnType<typeof getAllStoriesOfProject>>()
 export function clearPublishedLinkInventory() { inventories.clear() }
 export function publishedLinkStories(language?: string) {
  const key = language || ''
  let pending = inventories.get(key)
  if (!pending) {
-  pending = getAllStoriesOfProject({ version: 'published', ...(language ? { language } : {}), filter_query: { component: { in: 'page,news,event' } } })
+  pending = getAllStoriesOfProject({
+   version: 'published',
+   excluding_fields: discoveryExcludedFields,
+   ...(language ? { language } : {}),
+   filter_query: { component: { in: 'page,news,event' } },
+  })
   inventories.set(key, pending)
   pending.catch(() => inventories.delete(key))
  }

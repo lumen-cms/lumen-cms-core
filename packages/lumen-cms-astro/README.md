@@ -346,6 +346,11 @@ sitemap; SSR permits crawling so noindex can be read and advertises no sitemap.
 The consumer build wrapper also sets the SSR noindex header globally in Vercel's
 output configuration, covering public-folder assets and hosting redirects.
 
+Public builds also generate `/llms.txt` automatically. It lists published home pages and
+internal links from the localized main toolbar and mobile drawer in CMS order, with
+SEO descriptions when available. It uses the public sitemap exclusions and ends with
+a link to the full sitemap. Preview responds with 404.
+
 ### Initial-load performance
 
 Backgrounds in the first top-level page-body block (`sectionPosition === 0`), or
